@@ -139,10 +139,17 @@ export default function ExerciseDetailScreen() {
     if (isEligibleForRewards) {
       const baseUnitXp = (1000 * dynamicQuestMultiplier) / 10;
       if (player.lastWorkoutDate !== today) {
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        const yesterdayStr = yesterday.toLocaleDateString('en-CA');
-        newStreak = (player.lastWorkoutDate === yesterdayStr) ? (player.currentStreak || 0) + 1 : 1;
+        // Rest Shield days don't break a streak, so step back over them
+        // to the most recent day that needed a workout.
+        const restDays = player.restDaysUsed || [];
+        const checkDay = new Date();
+        checkDay.setDate(checkDay.getDate() - 1);
+        let checkDayStr = checkDay.toLocaleDateString('en-CA');
+        while (checkDayStr !== player.lastWorkoutDate && restDays.includes(checkDayStr)) {
+          checkDay.setDate(checkDay.getDate() - 1);
+          checkDayStr = checkDay.toLocaleDateString('en-CA');
+        }
+        newStreak = (player.lastWorkoutDate === checkDayStr) ? (player.currentStreak || 0) + 1 : 1;
       }
 
       // Combat Attribute gains are driven by the specific EXERCISE just
