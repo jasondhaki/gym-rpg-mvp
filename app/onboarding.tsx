@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#09090b' },
   scrollContent: { padding: 20, paddingTop: 40 },
   header: { alignItems: 'center', marginBottom: 40 },
-  title: { color: 'white', fontSize: 28, fontWeight: 'bold', fontFamily: 'CyberpunkFont', marginTop: 16, letterSpacing: 2 },
+  title: { color: 'white', fontSize: 28, fontFamily: 'CyberpunkFont', marginTop: 16, letterSpacing: 2 },
   subtitle: { color: '#a1a1aa', fontSize: 14, textAlign: 'center', marginTop: 8, paddingHorizontal: 20 },
   
   section: { marginBottom: 30 },
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   archetypeCardActive: { backgroundColor: 'rgba(16, 185, 129, 0.1)', borderColor: '#10b981' },
   iconBox: { width: 50, height: 50, borderRadius: 12, backgroundColor: '#27272a', alignItems: 'center', justifyContent: 'center', marginRight: 16 },
   iconBoxActive: { backgroundColor: '#10b981' },
-  archTitle: { color: 'white', fontSize: 16, fontWeight: 'bold', fontFamily: 'CyberpunkFont', letterSpacing: 1, marginBottom: 4 },
+  archTitle: { color: 'white', fontSize: 16, fontFamily: 'CyberpunkFont', letterSpacing: 1, marginBottom: 4 },
   archTitleActive: { color: '#10b981' },
   archDesc: { color: '#a1a1aa', fontSize: 12, lineHeight: 18 },
   archDescActive: { color: 'white' },
@@ -263,6 +263,6 @@ const styles = StyleSheet.create({
   footer: { padding: 20, paddingBottom: 30, backgroundColor: '#09090b', borderTopWidth: 1, borderTopColor: '#27272a' },
   submitButton: { backgroundColor: '#10b981', flexDirection: 'row', height: 60, borderRadius: 16, alignItems: 'center', justifyContent: 'center', shadowColor: '#10b981', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.5, shadowRadius: 10, elevation: 5 },
   submitButtonDisabled: { backgroundColor: '#18181b', shadowOpacity: 0, elevation: 0 },
-  submitButtonText: { color: '#09090b', fontSize: 16, fontWeight: 'bold', fontFamily: 'CyberpunkFont', letterSpacing: 1 },
+  submitButtonText: { color: '#09090b', fontSize: 16, fontFamily: 'CyberpunkFont', letterSpacing: 1 },
   submitButtonTextDisabled: { color: '#52525b' },
 });

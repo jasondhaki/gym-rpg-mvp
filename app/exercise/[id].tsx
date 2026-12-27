@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
   cornerTopLeft: { position: 'absolute', top: -1, left: -1, width: 20, height: 20, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 24 },
   cornerBottomRight: { position: 'absolute', bottom: -1, right: -1, width: 20, height: 20, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 24 },
   infoSection: { paddingHorizontal: 25 },
-  title: { color: 'white', fontSize: 28, fontWeight: 'bold', fontFamily: 'CyberpunkFont', marginBottom: 10 },
+  title: { color: 'white', fontSize: 28, fontFamily: 'CyberpunkFont', marginBottom: 10 },
   attributeBadge: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, borderWidth: 1, marginBottom: 20 },
   attributeBadgeStr: { backgroundColor: 'rgba(239, 68, 68, 0.1)', borderColor: '#ef4444' },
   attributeBadgeEnd: { backgroundColor: 'rgba(59, 130, 246, 0.1)', borderColor: '#3b82f6' },
@@ -388,5 +388,5 @@ const styles = StyleSheet.create({
   stepNumber: { fontSize: 11, fontWeight: 'bold' },
   stepText: { color: '#a1a1aa', fontSize: 14, lineHeight: 20, flex: 1 },
   doneButton: { marginHorizontal: 25, marginVertical: 12, paddingVertical: 20, borderRadius: 16, alignItems: 'center', elevation: 5 },
-  doneButtonText: { fontSize: 16, fontWeight: 'bold', letterSpacing: 2, fontFamily: 'CyberpunkFont' }
+  doneButtonText: { fontSize: 16, letterSpacing: 2, fontFamily: 'CyberpunkFont' }
 });

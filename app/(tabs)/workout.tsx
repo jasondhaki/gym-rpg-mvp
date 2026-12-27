@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   
   header: { marginBottom: 30 },
   subtitle: { color: '#71717a', fontSize: 12, textTransform: 'uppercase', letterSpacing: 3, fontFamily: 'SpaceMono' },
-  title: { color: 'white', fontSize: 34, fontWeight: 'bold', fontFamily: 'CyberpunkFont', marginTop: 4 },
+  title: { color: 'white', fontSize: 34, fontFamily: 'CyberpunkFont', marginTop: 4 },
   
   grid: { 
     flexDirection: 'row', 
@@ -134,7 +134,6 @@ const styles = StyleSheet.create({
   questName: { 
     color: 'white', 
     fontSize: 18, 
-    fontWeight: 'bold', 
     lineHeight: 24,
     fontFamily: 'CyberpunkFont',
     marginTop: 8

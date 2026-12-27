@@ -118,7 +118,6 @@ const styles = StyleSheet.create({
   enterButtonText: {
     color: '#09090b',
     fontSize: 20,
-    fontWeight: 'bold',
     fontFamily: 'CyberpunkFont', // Keep consistent branding on the button
     letterSpacing: 1,
   },

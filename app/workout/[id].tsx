@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   imageContainer: { width: '100%', aspectRatio: 1, backgroundColor: '#18181b', borderRadius: 32, borderWidth: 1, overflow: 'hidden' },
   exerciseImage: { width: '100%', height: '100%' },
   dataContainer: { paddingHorizontal: 20 },
-  questTitle: { color: 'white', fontSize: 36, fontWeight: 'bold', marginBottom: 20, fontFamily: 'CyberpunkFont' },
+  questTitle: { color: 'white', fontSize: 36, marginBottom: 20, fontFamily: 'CyberpunkFont' },
   progressHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 8 },
   progressLabel: { color: '#71717a', fontSize: 10, letterSpacing: 2, fontFamily: 'monospace' },
   progressValue: { color: 'white', fontSize: 14, fontWeight: 'bold', fontFamily: 'monospace' },
