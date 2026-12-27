@@ -1,10 +1,16 @@
-import React, { useState, useCallback, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, SafeAreaView, TouchableOpacity, Modal } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
 
-import { loadGame, saveGame, PlayerData } from '../../src/utils/storage';
+import SaveErrorScreen from '../../src/components/SaveErrorScreen';
+import { usePlayer } from '../../src/hooks/usePlayer';
+import { addDays, mondayOf, toDateKey } from '../../src/utils/dates';
+import { buzz } from '../../src/utils/haptics';
+import {
+  activateShield, getLiveStreak, getRequiredXp, getShieldStatus, getStreakDates, ShieldStatus, STREAK_BONUS_DAYS,
+} from '../../src/utils/progression';
+import { updateGame } from '../../src/utils/storage';
 import LevelUpModal from '../../src/components/LevelUpModal';
 import { BADGES } from '../../src/data/codex';
 
@@ -12,6 +18,16 @@ const ARCHETYPE_INFO: Record<string, { title: string; tagline: string; icon: any
   Aesthetic: { title: 'AESTHETIC', tagline: 'Hypertrophy & Symmetry', icon: 'body', color: '#a855f7' },
   Juggernaut: { title: 'JUGGERNAUT', tagline: 'Raw Power & Mass', icon: 'barbell', color: '#ef4444' },
   Athlete: { title: 'ATHLETE', tagline: 'Endurance & Agility', icon: 'flash', color: '#3b82f6' },
+};
+
+const WEEK_DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+const SHIELD_LABEL: Record<ShieldStatus, string> = {
+  ready: 'ACTIVATE 24H STREAK PROTECTOR',
+  active: 'SHIELD ACTIVE TODAY',
+  trained: 'STREAK ALREADY SAFE TODAY',
+  'no-streak': 'NO STREAK TO PROTECT YET',
+  empty: 'REFILLS ON MONDAY',
 };
 
 const BioTile = ({ label, value }: { label: string; value: string }) => (
@@ -58,154 +74,51 @@ const DetailedStatBar = ({ label, current, max, color }: { label: string, curren
 };
 
 export default function HubScreen() {
-  const router = useRouter(); 
+  const router = useRouter();
+  const { player, today, failed, reload } = usePlayer();
 
-  const [player, setPlayer] = useState<PlayerData>({ 
-    level: 1, totalXp: 0, lifetimeVolume: 0, currentStreak: 0, lastWorkoutDate: null,
-    str: 10, end: 10, unlockedBadges: [], pushQuestsCompleted: 0,
-    completedToday: {}, activeSession: {}, muscleLastTrained: {},
-    restTokens: 3, lastTokenResetDate: null, restDaysUsed: [],
-    hasCompletedOnboarding: false, playerName: 'Jason Dhaki', weight: 70, height: 175, age: 20, targetArchetype: null
-  });
-  
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [levelsGained, setLevelsGained] = useState(0);
   const [showLevelUp, setShowLevelUp] = useState(false);
-  const [leveledUpTo, setLeveledUpTo] = useState(1);
   const [showAttributesModal, setShowAttributesModal] = useState(false);
+  const lastSeenLevel = useRef<number | null>(null);
 
-  const WEEK_DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  const [weekDates, setWeekDates] = useState<Date[]>([]);
-
+  const level = player?.level;
   useEffect(() => {
-    const now = new Date();
-    const dayOfWeek = now.getDay();
-    const diffToMonday = now.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
-    const monday = new Date(new Date().setDate(diffToMonday));
-    monday.setHours(0,0,0,0); 
-    const week = [];
-    for (let i = 0; i < 7; i++) {
-      const day = new Date(monday);
-      day.setDate(monday.getDate() + i);
-      week.push(day);
+    if (level === undefined) return;
+    if (lastSeenLevel.current !== null && level > lastSeenLevel.current) {
+      setLevelsGained(level - lastSeenLevel.current);
+      setShowLevelUp(true);
     }
-    setWeekDates(week);
-  }, []);
+    lastSeenLevel.current = level;
+  }, [level]);
 
-  const performSystemMaintenance = (data: PlayerData) => {
-    const today = new Date().toLocaleDateString('en-CA'); 
-    let isModified = false;
-    let syncedData = { ...data };
+  const needsOnboarding = player !== null && !player.hasCompletedOnboarding;
+  useEffect(() => {
+    if (needsOnboarding) router.replace('/onboarding');
+  }, [needsOnboarding, router]);
 
-    const now = new Date();
-    const dayOfWeek = now.getDay();
-    const diff = now.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
-    const currentMondayStr = new Date(now.setDate(diff)).toLocaleDateString('en-CA');
-
-    if (syncedData.lastTokenResetDate !== currentMondayStr) {
-      syncedData.restTokens = 3;
-      syncedData.lastTokenResetDate = currentMondayStr;
-      isModified = true;
+  const handleShield = async () => {
+    try {
+      await updateGame((save) => activateShield(save, toDateKey()));
+      buzz.success();
+    } catch (e) {
+      console.error('Could not save the rest shield.', e);
+      buzz.error();
     }
-
-    if (syncedData.lastWorkoutDate !== today && Object.keys(syncedData.completedToday || {}).length > 0) {
-      syncedData.completedToday = {};
-      syncedData.activeSession = {}; 
-      isModified = true;
-    }
-
-    return { isModified, syncedData };
+    await reload();
   };
 
-  // --- CORE FIX: ATOMIC REST SHIELD ACTION ---
-  const useRestShield = async () => {
-    const currentSave = await loadGame(); // Reload to prevent race conditions
-    const todayStr = new Date().toLocaleDateString('en-CA');
-    
-    if (currentSave.restTokens <= 0) {
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      return;
-    }
-    
-    const isAlreadyShielded = (currentSave.restDaysUsed || []).includes(todayStr);
-    if (isAlreadyShielded) {
-        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        return;
-    }
+  if (failed) return <SaveErrorScreen onRetry={reload} />;
+  if (!player || needsOnboarding) return <View style={styles.loadingContainer} />;
 
-    const updatedPlayer: PlayerData = {
-      ...currentSave,
-      restTokens: currentSave.restTokens - 1,
-      restDaysUsed: [...(currentSave.restDaysUsed || []), todayStr]
-    };
+  const currentRealtimeStreak = getLiveStreak(player, today);
+  const isMultiplierActive = currentRealtimeStreak >= STREAK_BONUS_DAYS;
+  const streakDates = getStreakDates(player, today);
+  const shieldStatus = getShieldStatus(player, today);
+  const monday = mondayOf(today);
 
-    setPlayer(updatedPlayer);
-    await saveGame(updatedPlayer);
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  };
-
-  // --- CORE FIX: STREAK PROTECTION MATH ---
-  const getRealtimeStreak = () => {
-    if (!player?.lastWorkoutDate) return 0;
-    const todayStr = new Date().toLocaleDateString('en-CA');
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toLocaleDateString('en-CA');
-
-    const activeToday = player.lastWorkoutDate === todayStr || (player.restDaysUsed || []).includes(todayStr);
-    const activeYesterday = player.lastWorkoutDate === yesterdayStr || (player.restDaysUsed || []).includes(yesterdayStr);
-
-    if (activeToday || activeYesterday) return player.currentStreak || 0;
-    return 0; 
-  };
-
-  const currentRealtimeStreak = getRealtimeStreak();
-  const isMultiplierActive = currentRealtimeStreak >= 3;
-
-  const isDayActive = (date: Date) => {
-    if (!player?.lastWorkoutDate || currentRealtimeStreak === 0) return false;
-    const dStr = date.toLocaleDateString('en-CA');
-    const [ly, lm, ld] = player.lastWorkoutDate.split('-');
-    const [cy, cm, cd] = dStr.split('-');
-    const lastWorkoutTime = new Date(Number(ly), Number(lm) - 1, Number(ld)).getTime();
-    const currentCheckTime = new Date(Number(cy), Number(cm) - 1, Number(cd)).getTime();
-    const diffInDays = Math.round((lastWorkoutTime - currentCheckTime) / (1000 * 60 * 60 * 24));
-    return diffInDays >= 0 && diffInDays < player.currentStreak;
-  };
-
-  const isRestDay = (date: Date) => {
-    const dStr = date.toLocaleDateString('en-CA');
-    return (player.restDaysUsed || []).includes(dStr);
-  };
-
-  useFocusEffect(
-    useCallback(() => {
-      let isActive = true;
-      const fetchSave = async () => {
-        const savedData = await loadGame();
-        const { isModified, syncedData } = performSystemMaintenance(savedData);
-        if (isModified) await saveGame(syncedData);
-        if (isActive) {
-          if (!syncedData.hasCompletedOnboarding) {
-            router.replace('/onboarding');
-            return; 
-          }
-          if (syncedData.level > player.level && isLoaded) {
-             setLeveledUpTo(syncedData.level);
-             setShowLevelUp(true);
-          }
-          setPlayer(syncedData);
-          setIsLoaded(true);
-        }
-      };
-      fetchSave();
-      return () => { isActive = false; };
-    }, [player.level, isLoaded])
-  );
-
-  const requiredXP = Math.floor(500 * Math.pow(player.level, 1.5));
+  const requiredXP = getRequiredXp(player.level);
   const xpPercentage = Math.min((player.totalXp / requiredXP) * 100, 100);
-
-  if (!isLoaded) return <View style={styles.loadingContainer} />;
 
   const rankInfo = getRankDetails(player.level);
   const strMax = Math.max(100, Math.ceil((player.str || 10) / 100) * 100);
@@ -216,7 +129,7 @@ export default function HubScreen() {
   const archetypeInfo = player.targetArchetype ? ARCHETYPE_INFO[player.targetArchetype] : null;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         
         <View style={styles.header}>
@@ -225,7 +138,7 @@ export default function HubScreen() {
           </View>
           <View style={styles.headerText}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={styles.username}>{player.playerName}</Text>
+              <Text style={styles.username} numberOfLines={1}>{player.playerName}</Text>
               {isMultiplierActive && (
                 <View style={styles.globalMultiplierBadge}>
                   <Ionicons name="flame" size={14} color="#09090b" />
@@ -257,15 +170,14 @@ export default function HubScreen() {
           </View>
           <TouchableOpacity 
             activeOpacity={0.7}
-            style={[styles.useTokenButton, player.restTokens <= 0 && { opacity: 0.5 }]}
-            onPress={useRestShield}
-            disabled={player.restTokens <= 0}
+            style={[styles.useTokenButton, shieldStatus !== 'ready' && { opacity: 0.6 }]}
+            onPress={handleShield}
+            disabled={shieldStatus !== 'ready'}
+            accessibilityRole="button"
           >
-            <Text style={styles.useTokenText}>ACTIVATE 24H STREAK PROTECTOR</Text>
+            <Text style={styles.useTokenText}>{SHIELD_LABEL[shieldStatus]}</Text>
           </TouchableOpacity>
         </View>
-
-        {/* --- Current Objective Card surgically removed --- */}
 
         <View style={styles.trophyCard}>
           <Text style={styles.sectionTitle}>MEDAL CASE</Text>
@@ -278,7 +190,7 @@ export default function HubScreen() {
                     <Ionicons name={badge.icon as any} size={32} color={isUnlocked ? badge.color : '#3f3f46'} />
                   </View>
                   <Text style={[styles.badgeName, !isUnlocked && styles.badgeNameLocked]} numberOfLines={1}>{badge.name}</Text>
-                  <Text style={styles.badgeDesc} numberOfLines={2}>{isUnlocked ? badge.description : 'Locked'}</Text>
+                  <Text style={styles.badgeDesc} numberOfLines={3}>{badge.description}</Text>
                 </View>
               );
             })}
@@ -294,9 +206,10 @@ export default function HubScreen() {
           </View>
           
           <View style={styles.weekRow}>
-            {weekDates.map((date, index) => {
-              const active = isDayActive(date);
-              const resting = isRestDay(date);
+            {WEEK_DAYS.map((dayName, index) => {
+              const date = addDays(monday, index);
+              const active = streakDates.includes(date);
+              const resting = player.restDaysUsed.includes(date);
               return (
                 <View key={index} style={[
                     styles.dayNode, 
@@ -307,14 +220,14 @@ export default function HubScreen() {
                       styles.dayText, 
                       active && styles.dayTextActive,
                       resting && styles.dayTextResting
-                  ]}>{WEEK_DAYS[index]}</Text>
+                  ]}>{dayName}</Text>
                 </View>
               );
             })}
           </View>
           
           <Text style={styles.streakSubtext}>
-            {isMultiplierActive ? 'XP Boost ACTIVE. Shield prevents streak loss.' : 'Multiplier starts at 3 days.'}
+            {isMultiplierActive ? 'XP Boost ACTIVE. Shield prevents streak loss.' : `Multiplier starts at ${STREAK_BONUS_DAYS} days.`}
           </Text>
         </View>
 
@@ -336,7 +249,7 @@ export default function HubScreen() {
         <View style={{ height: 40 }} />
       </ScrollView>
 
-      <Modal visible={showAttributesModal} transparent={true} animationType="slide">
+      <Modal visible={showAttributesModal} transparent={true} animationType="slide" onRequestClose={() => setShowAttributesModal(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.detailedModalCard}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
@@ -367,25 +280,32 @@ export default function HubScreen() {
             <DetailedStatBar label="ENDURANCE" current={player.end || 10} max={endMax} color="#3b82f6" />
             <DetailedStatBar label="LIFETIME VOLUME" current={player.lifetimeVolume || 0} max={volMax} color="#10b981" />
             <DetailedStatBar label="CONSISTENCY" current={currentRealtimeStreak} max={30} color="#eab308" />
+            <TouchableOpacity
+              style={styles.editProfileButton}
+              accessibilityRole="button"
+              onPress={() => { setShowAttributesModal(false); router.push('/onboarding'); }}
+            >
+              <Text style={styles.editProfileText}>EDIT PROFILE</Text>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.closeModalButton} onPress={() => setShowAttributesModal(false)}>
               <Text style={styles.closeModalText}>CLOSE DATABANK</Text>
             </TouchableOpacity>
           </View>
         </View>
       </Modal>
-      <LevelUpModal isVisible={showLevelUp} newLevel={leveledUpTo} onClose={() => setShowLevelUp(false)} />
-    </SafeAreaView>
+      <LevelUpModal isVisible={showLevelUp} newLevel={player.level} levelsGained={levelsGained} onClose={() => setShowLevelUp(false)} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#09090b' },
   loadingContainer: { flex: 1, backgroundColor: '#09090b' },
-  container: { flex: 1, padding: 20, paddingTop: 40 },
+  container: { flex: 1, padding: 20, paddingTop: 24 },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: 40 },
   avatarCircle: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#18181b', borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginRight: 16, shadowOffset: { width: 0, height: 0 }, shadowRadius: 15 },
   headerText: { flex: 1 },
-  username: { color: 'white', fontSize: 28, fontWeight: 'bold' },
+  username: { flexShrink: 1, color: 'white', fontSize: 28, fontWeight: 'bold' },
   rank: { fontSize: 16, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1, marginTop: 4, fontFamily: 'CyberpunkFont' },
   globalMultiplierBadge: { backgroundColor: '#10b981', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, marginLeft: 12 },
   globalMultiplierText: { color: '#09090b', fontWeight: 'bold', fontSize: 12, marginLeft: 4, fontFamily: 'monospace' },
@@ -403,7 +323,7 @@ const styles = StyleSheet.create({
   useTokenText: { color: '#3b82f6', fontSize: 10, fontWeight: 'bold', letterSpacing: 1 },
   trophyCard: { backgroundColor: '#18181b', borderRadius: 16, paddingVertical: 20, paddingLeft: 20, marginBottom: 20, borderWidth: 1, borderColor: '#27272a' },
   badgeContainer: { width: 120, marginRight: 16, alignItems: 'center' },
-  badgeLocked: { opacity: 0.5 },
+  badgeLocked: { opacity: 0.75 },
   badgeIconWrapper: { width: 70, height: 70, borderRadius: 35, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   badgeIconLocked: { backgroundColor: '#09090b', borderColor: '#27272a', borderStyle: 'dashed' },
   badgeName: { color: 'white', fontSize: 14, fontWeight: 'bold', fontFamily: 'CyberpunkFont', textAlign: 'center', marginBottom: 4 },
@@ -442,6 +362,8 @@ const styles = StyleSheet.create({
   detailedStatHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8, paddingHorizontal: 12 },
   detailedStatLabel: { fontSize: 14, fontWeight: 'bold', fontFamily: 'monospace', letterSpacing: 1 },
   detailedStatNumbers: { color: 'white', fontSize: 14, fontWeight: 'bold', fontFamily: 'monospace' },
-  closeModalButton: { marginTop: 20, backgroundColor: 'rgba(16, 185, 129, 0.1)', paddingVertical: 15, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: '#10b981' },
+  editProfileButton: { paddingVertical: 14, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: '#3f3f46' },
+  editProfileText: { color: '#d4d4d8', fontSize: 14, fontWeight: 'bold', letterSpacing: 2, fontFamily: 'monospace' },
+  closeModalButton: { marginTop: 12, backgroundColor: 'rgba(16, 185, 129, 0.1)', paddingVertical: 15, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: '#10b981' },
   closeModalText: { color: '#10b981', fontSize: 14, fontWeight: 'bold', letterSpacing: 2, fontFamily: 'monospace' },
 });

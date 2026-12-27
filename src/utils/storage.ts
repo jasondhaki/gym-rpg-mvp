@@ -1,122 +1,160 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Archetype, MuscleGroup } from '../data/codex';
+import { mondayOf, toDateKey } from './dates';
 
 const SAVE_SLOT = '@player_save_data';
+const CORRUPT_BACKUP_SLOT = '@player_save_data_corrupt';
+
+export const MAX_REST_TOKENS = 3;
+
+// weight is in kg; 0 means bodyweight. For timed holds, reps is seconds.
+export interface SetEntry {
+  weight: number;
+  reps: number;
+}
+
+export interface HistoryEntry {
+  date: string;
+  exerciseId: string;
+  questId: string;
+  sets: SetEntry[];
+  xp: number;
+}
 
 export interface PlayerData {
   level: number;
-  totalXp: number;
+  totalXp: number; // XP towards the next level, not a lifetime total
   lifetimeVolume: number;
-  currentStreak: number;
+  exercisesCompleted: number;
+  currentStreak: number; // As of lastWorkoutDate. Display getLiveStreak() instead.
   lastWorkoutDate: string | null;
   str: number;
   end: number;
   unlockedBadges: string[];
-  pushQuestsCompleted: number;
-  
-  // --- SESSION TRACKING ---
-  // Key = questId, Value = array of exerciseIds completed
-  completedToday: Record<string, string[]>; 
+  history: HistoryEntry[]; // Oldest first
 
-  // --- NEW: ACTIVE SESSION TRACKING ---
-  // Tracks sets for exercises currently being performed (prevents progress loss on exit)
-  // Key = exerciseId, Value = setsCompleted
-  activeSession: Record<string, number>;
+  // --- DAY-SCOPED STATE: cleared when sessionDate is no longer today ---
+  sessionDate: string | null;
+  completedToday: Record<string, string[]>; // questId -> exerciseIds
+  activeSession: Record<string, SetEntry[]>; // exerciseId -> sets done so far
+  questBoosts: Record<string, number>; // questId -> XP multiplier locked in at its first exercise
 
-  // --- DYNAMIC XP BOOST ENGINE ---
-  // Key = muscle group, Value = last date (YYYY-MM-DD) it was trained.
-  // Drives the Push/Pull/Legs rotation nudge in src/utils/xpBoost.ts.
+  // muscle -> last date trained. Drives the rotation in xpBoost.ts.
   muscleLastTrained: Partial<Record<MuscleGroup, string>>;
 
-  // --- REST SHIELD SYSTEM ---
-  restTokens: number; 
-  lastTokenResetDate: string | null; 
-  restDaysUsed: string[]; 
+  restTokens: number;
+  lastTokenResetDate: string | null;
+  restDaysUsed: string[];
 
-  // --- BIOMETRIC & IDENTITY DATA ---
   hasCompletedOnboarding: boolean;
   playerName: string;
-  weight: number; 
-  height: number; 
+  weight: number;
+  height: number;
   age: number;
   targetArchetype: Archetype | null;
 }
 
-const DEFAULT_STATS: PlayerData = {
+// A function, so no two callers can ever share (and mutate) the nested objects.
+const newPlayer = (): PlayerData => ({
   level: 1,
   totalXp: 0,
   lifetimeVolume: 0,
+  exercisesCompleted: 0,
   currentStreak: 0,
   lastWorkoutDate: null,
   str: 10,
   end: 10,
-  unlockedBadges: [], 
-  pushQuestsCompleted: 0,
+  unlockedBadges: [],
+  history: [],
+  sessionDate: null,
   completedToday: {},
-  activeSession: {}, // Default empty state
+  activeSession: {},
+  questBoosts: {},
   muscleLastTrained: {},
-
-  restTokens: 3,
+  restTokens: MAX_REST_TOKENS,
   lastTokenResetDate: null,
   restDaysUsed: [],
-
   hasCompletedOnboarding: false,
-  playerName: 'Jason Dhaki', 
+  playerName: 'Player',
   weight: 70,
   height: 175,
   age: 20,
   targetArchetype: null,
+});
+
+const isSameShape = (value: unknown, fallback: unknown): boolean => {
+  if (fallback === null) return value === null || typeof value === 'string';
+  if (Array.isArray(fallback)) return Array.isArray(value);
+  if (typeof fallback === 'number') return Number.isFinite(value);
+  return typeof value === typeof fallback && value !== null && !Array.isArray(value);
 };
 
-export const saveGame = async (data: PlayerData) => {
+// Turns any saved blob (including ones from older versions) into a valid
+// player for `today`, applying the daily reset and weekly shield refill.
+export const normalizeSave = (raw: Record<string, any>, today: string): PlayerData => {
+  const player = newPlayer();
+  for (const key of Object.keys(player) as (keyof PlayerData)[]) {
+    if (isSameShape(raw[key], player[key])) (player as any)[key] = raw[key];
+  }
+
+  // Older versions added a flat 50 volume per exercise and kept no counter.
+  if (raw.exercisesCompleted === undefined) {
+    player.exercisesCompleted = Math.round(player.lifetimeVolume / 50);
+  }
+  // Older versions stored a plain set count per exercise.
+  player.activeSession = Object.fromEntries(
+    Object.entries(player.activeSession as Record<string, unknown>)
+      .map(([id, sets]) => [
+        id,
+        typeof sets === 'number' ? Array.from({ length: sets }, () => ({ weight: 0, reps: 0 })) : sets,
+      ])
+      .filter(([, sets]) => Array.isArray(sets) && sets.length > 0)
+  );
+
+  const sessionDate = raw.sessionDate === undefined ? player.lastWorkoutDate : player.sessionDate;
+  if (sessionDate !== today) {
+    player.completedToday = {};
+    player.activeSession = {};
+    player.questBoosts = {};
+  }
+  player.sessionDate = today;
+
+  const monday = mondayOf(today);
+  if (player.lastTokenResetDate !== monday) {
+    player.restTokens = MAX_REST_TOKENS;
+    player.lastTokenResetDate = monday;
+  }
+  return player;
+};
+
+// Rejects if storage can't be read. Callers must not treat that as a new player,
+// or the next write would replace a real save with an empty one.
+const readSave = async (): Promise<PlayerData> => {
+  const json = await AsyncStorage.getItem(SAVE_SLOT);
+  if (json === null) return normalizeSave({}, toDateKey());
   try {
-    const jsonValue = JSON.stringify(data);
-    await AsyncStorage.setItem(SAVE_SLOT, jsonValue);
+    const raw = JSON.parse(json);
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('Save is not an object');
+    return normalizeSave(raw, toDateKey());
   } catch (e) {
-    console.error("CRITICAL: Failed to overwrite save file.", e);
+    console.error('Save file is corrupt. Backing it up and starting fresh.', e);
+    await AsyncStorage.setItem(CORRUPT_BACKUP_SLOT, json);
+    return normalizeSave({}, toDateKey());
   }
 };
 
-export const loadGame = async (): Promise<PlayerData> => {
-  try {
-    const jsonValue = await AsyncStorage.getItem(SAVE_SLOT);
-    
-    // FIXED: Use local date for Bangladesh/Local Time consistency
-    const today = new Date().toLocaleDateString('en-CA'); 
-    
-    if (jsonValue != null) {
-      let parsedData = JSON.parse(jsonValue);
-      
-      // --- 1. DATA MIGRATION PATCHES ---
-      if (Array.isArray(parsedData.completedToday)) {
-        parsedData.completedToday = {};
-      }
+let queue: Promise<unknown> = Promise.resolve();
 
-      if (parsedData.restTokens === undefined) {
-        parsedData.restTokens = 3;
-        parsedData.restDaysUsed = [];
-        parsedData.lastTokenResetDate = null;
-      }
+export const loadGame = (): Promise<PlayerData> => queue.then(readSave);
 
-      // Ensure activeSession exists for older save files
-      if (!parsedData.activeSession) {
-        parsedData.activeSession = {};
-      }
-
-      // --- 2. THE DAILY REFRESH ENGINE ---
-      // If a new day has started, we clear both completed quests AND mid-workout sets.
-      if (parsedData.lastWorkoutDate !== today) {
-        parsedData.completedToday = {};
-        parsedData.activeSession = {}; 
-      }
-
-      // Merge defaults to ensure no property is ever undefined
-      return { ...DEFAULT_STATS, ...parsedData };
-    }
-    
-    return DEFAULT_STATS;
-  } catch (e) {
-    console.error("CRITICAL: Failed to load save file. Booting default stats.", e);
-    return DEFAULT_STATS;
-  }
+// The only way to write a save. Updates run one at a time, each on the result of
+// the last, so overlapping writes can't drop progress. Rejects if the save fails.
+export const updateGame = (update: (player: PlayerData) => PlayerData): Promise<PlayerData> => {
+  const run = queue.then(async () => {
+    const next = update(await readSave());
+    await AsyncStorage.setItem(SAVE_SLOT, JSON.stringify(next));
+    return next;
+  });
+  queue = run.catch(() => {});
+  return run;
 };

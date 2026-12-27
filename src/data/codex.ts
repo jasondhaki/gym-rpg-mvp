@@ -37,7 +37,7 @@ export interface Badge {
   color: string;
   // NEW: The Logic Gate for the Achievement Engine
   requirement: {
-    field: 'str' | 'end' | 'level' | 'currentStreak' | 'lifetimeVolume' | 'restDaysUsed';
+    field: 'str' | 'end' | 'level' | 'currentStreak' | 'lifetimeVolume' | 'exercisesCompleted' | 'restDaysUsed';
     value: number;
   };
 }
@@ -2067,7 +2067,7 @@ export const QUESTS: Quest[] = [
     icon: 'barbell',
     color: '#ef4444',
     imagePath: require('../../assets/images/leg-day.png'),
-    archetypes: ['Juggernaut', 'Athlete']
+    archetypes: ['Juggernaut', 'Athlete', 'Aesthetic']
   },
   {
     id: 'chest_vanguard',
@@ -2151,7 +2151,7 @@ export const BADGES: Badge[] = [
     description: 'Complete your first ever operation.',
     icon: 'power-outline',
     color: '#a1a1aa',
-    requirement: { field: 'level', value: 2 }
+    requirement: { field: 'exercisesCompleted', value: 1 }
   },
   {
     id: 'streak_7',
@@ -2193,4 +2193,4 @@ export const BADGES: Badge[] = [
     color: '#60a5fa',
     requirement: { field: 'restDaysUsed', value: 10 }
   }
-];
+];

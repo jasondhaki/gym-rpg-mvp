@@ -1,23 +1,12 @@
-// src/utils/achievements.ts
 import { BADGES } from '../data/codex';
 import { PlayerData } from './storage';
 
-export const checkForNewBadges = (player: PlayerData): string[] => {
-  const newlyUnlocked: string[] = [];
-  const currentUnlocked = player.unlockedBadges || [];
-
-  BADGES.forEach((badge) => {
-    // If they don't have it yet, check if they meet the requirement
-    if (!currentUnlocked.includes(badge.id)) {
-      const playerValue = badge.requirement.field === 'restDaysUsed' 
-        ? (player.restDaysUsed?.length || 0) 
-        : (player[badge.requirement.field] as number);
-
-      if (playerValue >= badge.requirement.value) {
-        newlyUnlocked.push(badge.id);
-      }
-    }
+export const awardBadges = (player: PlayerData): PlayerData => {
+  const earned = BADGES.filter(({ id, requirement: { field, value } }) => {
+    const current = player[field];
+    return !player.unlockedBadges.includes(id) && (Array.isArray(current) ? current.length : current) >= value;
   });
-
-  return newlyUnlocked;
+  return earned.length === 0
+    ? player
+    : { ...player, unlockedBadges: [...player.unlockedBadges, ...earned.map((b) => b.id)] };
 };

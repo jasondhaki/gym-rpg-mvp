@@ -1,82 +1,53 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import NotFound from '../../src/components/NotFound';
+import SaveErrorScreen from '../../src/components/SaveErrorScreen';
 import { QUESTS, EXERCISES, Exercise } from '../../src/data/codex';
-import { loadGame, PlayerData } from '../../src/utils/storage';
-import { getDynamicQuestXp } from '../../src/utils/xpBoost';
+import { usePlayer } from '../../src/hooks/usePlayer';
+import { buzz } from '../../src/utils/haptics';
+import { getDoneToday, getQuestBoost, pickExercises, QUEST_GOAL, SETS_PER_EXERCISE } from '../../src/utils/progression';
 
 export default function ActionChamberScreen() {
-  const { id } = useLocalSearchParams();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { player, today, failed, reload } = usePlayer();
 
   const quest = QUESTS.find((q) => q.id === id);
-  const [activeExercises, setActiveExercises] = useState<Exercise[]>([]);
-  const [completedCount, setCompletedCount] = useState(0);
-  const [syncedIds, setSyncedIds] = useState<string[]>([]);
-  const [muscleLastTrained, setMuscleLastTrained] = useState<PlayerData['muscleLastTrained']>({});
-  const GOAL = 5;
+  const [activeExercises, setActiveExercises] = useState<Exercise[] | null>(null);
 
-  // --- 1. SESSION SYNC ENGINE (LOCAL TIME ADJUSTED) ---
-  useFocusEffect(
-    useCallback(() => {
-      const syncSession = async () => {
-        const player = await loadGame();
-
-        // FIXED: Using Local Time format to match storage.ts reset logic
-        const today = new Date().toLocaleDateString('en-CA');
-        const currentQuestId = Array.isArray(id) ? id[0] : id;
-
-        if (!currentQuestId) return;
-
-        // Ensure we are looking at today's specific logs
-        const questMap = player.lastWorkoutDate === today ? (player.completedToday || {}) : {};
-        const thisQuestCompleted = questMap[currentQuestId] || [];
-
-        setCompletedCount(thisQuestCompleted.length);
-        setSyncedIds(thisQuestCompleted);
-        setMuscleLastTrained(player.muscleLastTrained || {});
-      };
-
-      syncSession();
-    }, [id])
-  );
-
-  // --- 2. INITIAL RANDOMIZER & DYNAMIC FILTERING ---
   useEffect(() => {
-    if (quest && activeExercises.length === 0) {
-      const pool = EXERCISES.filter(ex => quest.targetMuscles.includes(ex.muscleGroup as any));
-      const shuffled = [...pool].sort(() => 0.5 - Math.random());
-      setActiveExercises(shuffled.slice(0, 10));
-    }
-  }, [id, quest]);
+    if (quest && player && !activeExercises) setActiveExercises(pickExercises(player, quest));
+  }, [quest, player, activeExercises]);
 
-  // Derived state: Filter out exercises that are already synced for today
-  const availableOps = activeExercises.filter(ex => !syncedIds.includes(ex.id));
+  if (!quest) return <NotFound label="QUEST NOT FOUND" />;
+  if (failed) return <SaveErrorScreen onRetry={reload} />;
+  if (!player || !activeExercises) return <View style={styles.container} />;
 
-  const rerollExercise = (index: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const pool = EXERCISES.filter(ex => 
-      quest?.targetMuscles.includes(ex.muscleGroup as any) && 
-      !activeExercises.find(active => active.id === ex.id) &&
-      !syncedIds.includes(ex.id)
+  const completedCount = player.completedToday[quest.id]?.length ?? 0;
+  const doneToday = getDoneToday(player);
+  const availableOps = activeExercises.filter((ex) => !doneToday.includes(ex.id));
+
+  const rerollExercise = (exerciseId: string) => {
+    const pool = EXERCISES.filter((ex) =>
+      quest.targetMuscles.includes(ex.muscleGroup) &&
+      !activeExercises.some((active) => active.id === ex.id) &&
+      !doneToday.includes(ex.id)
     );
-    if (pool.length > 0) {
-      const newExercise = pool[Math.floor(Math.random() * pool.length)];
-      const updatedList = [...activeExercises];
-      updatedList[index] = newExercise;
-      setActiveExercises(updatedList);
+    if (pool.length === 0) {
+      buzz.error();
+      return;
     }
+    buzz.medium();
+    const replacement = pool[Math.floor(Math.random() * pool.length)];
+    setActiveExercises(activeExercises.map((ex) => (ex.id === exerciseId ? replacement : ex)));
   };
 
-  if (!quest) return null;
-
-  const progressWidth = Math.min((completedCount / GOAL) * 100, 100);
-  const today = new Date().toLocaleDateString('en-CA');
-  const dynamicXp = getDynamicQuestXp(quest, muscleLastTrained, today);
+  const progressWidth = Math.min((completedCount / QUEST_GOAL) * 100, 100);
+  const dynamicXp = getQuestBoost(player, quest, today);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -84,7 +55,7 @@ export default function ActionChamberScreen() {
         
         {/* NAV BAR */}
         <View style={styles.navBar}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Close quest">
             <Ionicons name="close" size={28} color="white" />
           </TouchableOpacity>
           <View style={[styles.xpBadge, { borderColor: quest.color, backgroundColor: quest.color + '20' }]}>
@@ -105,16 +76,16 @@ export default function ActionChamberScreen() {
           
           <View style={styles.progressHeader}>
             <Text style={styles.progressLabel}>CATEGORY OBJECTIVE</Text>
-            <Text style={styles.progressValue}>{Math.min(completedCount, GOAL)} / {GOAL}</Text>
+            <Text style={styles.progressValue}>{Math.min(completedCount, QUEST_GOAL)} / {QUEST_GOAL}</Text>
           </View>
           <View style={styles.progressBarBg}>
             <View style={[styles.progressBarFill, { width: `${progressWidth}%`, backgroundColor: quest.color }]} />
           </View>
 
-          {completedCount >= GOAL && (
+          {completedCount >= QUEST_GOAL && (
             <View style={[styles.successBadge, { borderColor: quest.color }]}>
               <Ionicons name="checkmark-done" size={16} color={quest.color} />
-              <Text style={[styles.successText, { color: quest.color }]}>QUEST OBJECTIVE COMPLETE</Text>
+              <Text style={[styles.successText, { color: quest.color }]}>OBJECTIVE COMPLETE. EXTRA EXERCISES ARE LOGGED BUT EARN NO XP.</Text>
             </View>
           )}
 
@@ -127,7 +98,7 @@ export default function ActionChamberScreen() {
           
           {availableOps.length > 0 ? (
             availableOps.map((ex, index) => (
-              <View key={`${ex.id}-${index}`} style={styles.exerciseRow}>
+              <View key={ex.id} style={styles.exerciseRow}>
                 <TouchableOpacity 
                   style={styles.exerciseInfo} 
                   onPress={() => router.push({ 
@@ -137,9 +108,11 @@ export default function ActionChamberScreen() {
                   activeOpacity={0.6}
                 >
                   <Text style={styles.exerciseNumber}>{index + 1}</Text>
-                  <View>
+                  <View style={{ flex: 1 }}>
                     <Text style={styles.exerciseName}>{ex.name}</Text>
-                    <Text style={[styles.exerciseTag, { color: quest.color }]}>{ex.muscleGroup.toUpperCase()}</Text>
+                    <Text style={[styles.exerciseTag, { color: quest.color }]}>{ex.muscleGroup.toUpperCase()}
+                      {player.activeSession[ex.id] ? `  ·  ${player.activeSession[ex.id].length}/${SETS_PER_EXERCISE} SETS` : ''}
+                    </Text>
                   </View>
                 </TouchableOpacity>
 
@@ -149,7 +122,7 @@ export default function ActionChamberScreen() {
                   color={ex.attributeFocus === 'STR' ? '#ef4444' : '#3b82f6'}
                   style={styles.attributeIcon}
                 />
-                <TouchableOpacity onPress={() => rerollExercise(index)} style={styles.rerollButton}>
+                <TouchableOpacity onPress={() => rerollExercise(ex.id)} style={styles.rerollButton} accessibilityRole="button" accessibilityLabel={`Swap ${ex.name} for another exercise`}>
                   <Ionicons name="refresh" size={20} color="#71717a" />
                 </TouchableOpacity>
               </View>
@@ -183,7 +156,7 @@ const styles = StyleSheet.create({
   progressBarBg: { height: 6, backgroundColor: '#18181b', borderRadius: 3, overflow: 'hidden' },
   progressBarFill: { height: '100%', borderRadius: 3 },
   successBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#111113', padding: 12, borderRadius: 12, borderWidth: 1, marginTop: 15, gap: 8 },
-  successText: { fontSize: 10, fontWeight: 'bold', fontFamily: 'monospace', letterSpacing: 1 },
+  successText: { flex: 1, fontSize: 10, fontWeight: 'bold', fontFamily: 'monospace', letterSpacing: 1 },
   objectiveBox: { backgroundColor: '#18181b', padding: 20, borderRadius: 16, borderLeftWidth: 4, borderWidth: 1, borderColor: '#27272a', marginBottom: 30 },
   objectiveLabel: { color: '#71717a', fontSize: 12, letterSpacing: 2, marginBottom: 8, fontFamily: 'monospace' },
   objectiveValue: { color: 'white', fontSize: 16, fontWeight: '600', lineHeight: 24 },

@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 
-import { loadGame, saveGame } from '../src/utils/storage';
+import { Archetype } from '../src/data/codex';
+import { buzz } from '../src/utils/haptics';
+import { parseInRange } from '../src/utils/progression';
+import { loadGame, updateGame } from '../src/utils/storage';
 
-const ARCHETYPES = [
+const ARCHETYPES: { id: Archetype; title: string; desc: string; icon: string }[] = [
   {
     id: 'Aesthetic',
     title: 'AESTHETIC',
@@ -36,42 +38,74 @@ export default function OnboardingScreen() {
   const [age, setAge] = useState('');
   const [weight, setWeight] = useState('');
   const [height, setHeight] = useState('');
-  const [selectedArchetype, setSelectedArchetype] = useState<string | null>(null);
+  const [selectedArchetype, setSelectedArchetype] = useState<Archetype | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
-  // Validation: Button is only active if everything is filled out
-  const isFormValid = name.trim() !== '' && age !== '' && weight !== '' && height !== '' && selectedArchetype !== null;
+  // Opened from the Hub, this doubles as the profile editor
+  useEffect(() => {
+    loadGame()
+      .then((player) => {
+        if (!player.hasCompletedOnboarding) return;
+        setName(player.playerName);
+        setAge(String(player.age));
+        setWeight(String(player.weight));
+        setHeight(String(player.height));
+        setSelectedArchetype(player.targetArchetype);
+        setIsEditing(true);
+      })
+      .catch(() => setSaveFailed(true));
+  }, []);
+
+  const parsedAge = Math.floor(parseInRange(age, 10, 100));
+  const parsedWeight = parseInRange(weight, 25, 400);
+  const parsedHeight = parseInRange(height, 100, 250);
+  const errors = [
+    age !== '' && Number.isNaN(parsedAge) && 'Age must be 10 to 100.',
+    weight !== '' && Number.isNaN(parsedWeight) && 'Weight must be 25 to 400 kg.',
+    height !== '' && Number.isNaN(parsedHeight) && 'Height must be 100 to 250 cm.',
+  ].filter(Boolean);
+  const isFormValid =
+    name.trim() !== '' && selectedArchetype !== null &&
+    ![parsedAge, parsedWeight, parsedHeight].some(Number.isNaN);
 
   const handleInitialize = async () => {
     if (!isFormValid) return;
-    
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-
-    const player = await loadGame();
-    
-    // Write the new character data and FLIP THE KILLSWITCH
-    await saveGame({
-      ...player,
-      playerName: name.trim(),
-      age: parseInt(age) || 20,
-      weight: parseFloat(weight) || 70,
-      height: parseFloat(height) || 175,
-      targetArchetype: selectedArchetype as any,
-      hasCompletedOnboarding: true, // This tells the Hub to let them in!
-    });
-
-    // Boot them into the Command Center
-    router.replace('/(tabs)');
+    try {
+      await updateGame((player) => ({
+        ...player,
+        playerName: name.trim(),
+        age: parsedAge,
+        weight: parsedWeight,
+        height: parsedHeight,
+        targetArchetype: selectedArchetype,
+        hasCompletedOnboarding: true,
+      }));
+    } catch {
+      setSaveFailed(true);
+      buzz.error();
+      return;
+    }
+    buzz.heavy();
+    if (isEditing && router.canGoBack()) router.back();
+    else router.replace('/(tabs)');
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={{ flex: 1 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+
+          {isEditing && router.canGoBack() && (
+            <TouchableOpacity onPress={() => router.back()} style={styles.cancelButton} accessibilityRole="button" accessibilityLabel="Cancel editing">
+              <Ionicons name="close" size={28} color="white" />
+            </TouchableOpacity>
+          )}
           
           <View style={styles.header}>
             <Ionicons name="finger-print" size={50} color="#10b981" />
-            <Text style={styles.title}>LINK BIOMETRICS</Text>
-            <Text style={styles.subtitle}>Initialize your local save file to access the Command Center.</Text>
+            <Text style={styles.title}>{isEditing ? 'EDIT PROFILE' : 'LINK BIOMETRICS'}</Text>
+            <Text style={styles.subtitle}>{isEditing ? 'Your level, streak and training log are kept.' : 'Initialize your local save file to access the Command Center.'}</Text>
           </View>
 
           {/* IDENTITY DATA */}
@@ -86,6 +120,8 @@ export default function OnboardingScreen() {
                 value={name}
                 onChangeText={setName}
                 autoCorrect={false}
+                maxLength={24}
+                accessibilityLabel="Name"
               />
             </View>
           </View>
@@ -103,6 +139,8 @@ export default function OnboardingScreen() {
                   keyboardType="number-pad"
                   value={age}
                   onChangeText={setAge}
+                  maxLength={3}
+                  accessibilityLabel="Age in years"
                 />
               </View>
               <View style={[styles.inputCard, { flex: 1, marginLeft: 4, marginRight: 4 }]}>
@@ -114,6 +152,8 @@ export default function OnboardingScreen() {
                   keyboardType="decimal-pad"
                   value={weight}
                   onChangeText={setWeight}
+                  maxLength={5}
+                  accessibilityLabel="Weight in kilograms"
                 />
               </View>
               <View style={[styles.inputCard, { flex: 1, marginLeft: 8 }]}>
@@ -125,10 +165,14 @@ export default function OnboardingScreen() {
                   keyboardType="decimal-pad"
                   value={height}
                   onChangeText={setHeight}
+                  maxLength={5}
+                  accessibilityLabel="Height in centimetres"
                 />
               </View>
             </View>
           </View>
+
+          {errors.length > 0 && <Text style={styles.errorText}>{errors.join(' ')}</Text>}
 
           {/* ARCHETYPE SELECTION */}
           <View style={styles.section}>
@@ -140,8 +184,10 @@ export default function OnboardingScreen() {
                   key={arch.id}
                   style={[styles.archetypeCard, isActive && styles.archetypeCardActive]}
                   activeOpacity={0.7}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: isActive }}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    buzz.light();
                     setSelectedArchetype(arch.id);
                   }}
                 >
@@ -166,6 +212,7 @@ export default function OnboardingScreen() {
 
         {/* SUBMIT BUTTON - Sticky at the bottom */}
         <View style={styles.footer}>
+          {saveFailed && <Text style={styles.errorText}>Could not reach your save file. Please try again.</Text>}
           <TouchableOpacity 
             style={[styles.submitButton, !isFormValid && styles.submitButtonDisabled]}
             activeOpacity={0.8}
@@ -174,7 +221,7 @@ export default function OnboardingScreen() {
           >
             <Ionicons name="power" size={20} color={isFormValid ? '#09090b' : '#52525b'} style={{ marginRight: 8 }} />
             <Text style={[styles.submitButtonText, !isFormValid && styles.submitButtonTextDisabled]}>
-              INITIALIZE SYSTEM
+              {isEditing ? 'SAVE CHANGES' : 'INITIALIZE SYSTEM'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -197,7 +244,9 @@ const styles = StyleSheet.create({
   
   inputCard: { backgroundColor: '#18181b', borderRadius: 12, padding: 16, borderWidth: 1, borderColor: '#27272a', marginBottom: 12 },
   inputLabel: { color: '#10b981', fontSize: 10, fontWeight: 'bold', fontFamily: 'monospace', letterSpacing: 1, marginBottom: 8 },
-  textInput: { color: 'white', fontSize: 18, fontWeight: 'bold' },
+  textInput: { color: 'white', fontSize: 18, fontWeight: 'bold', minWidth: 0 },
+  errorText: { color: '#f87171', fontSize: 12, marginBottom: 12 },
+  cancelButton: { alignSelf: 'flex-end', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 
   archetypeCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#18181b', borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#27272a' },
   archetypeCardActive: { backgroundColor: 'rgba(16, 185, 129, 0.1)', borderColor: '#10b981' },

@@ -1,56 +1,26 @@
-import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, SafeAreaView } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
-// 1. Import the expanded Master Codex and the Quest interface
-import { QUESTS, Quest, Archetype } from '../../src/data/codex';
-import { loadGame, PlayerData } from '../../src/utils/storage';
-import { getDynamicQuestXp } from '../../src/utils/xpBoost';
-
-const QUEST_GOAL = 5;
+import SaveErrorScreen from '../../src/components/SaveErrorScreen';
+import { QUESTS } from '../../src/data/codex';
+import { usePlayer } from '../../src/hooks/usePlayer';
+import { getQuestBoost, QUEST_GOAL } from '../../src/utils/progression';
 
 export default function QuestBoardScreen() {
   const router = useRouter();
-  const [completedToday, setCompletedToday] = useState<Record<string, string[]>>({});
-  const [archetype, setArchetype] = useState<Archetype | null>(null);
-  const [muscleLastTrained, setMuscleLastTrained] = useState<PlayerData['muscleLastTrained']>({});
-  const today = new Date().toLocaleDateString('en-CA');
+  const { player, today, failed, reload } = usePlayer();
 
-  // Re-sync completion state + archetype + training history from the save
-  // file every time this tab gains focus, since the XP boosts below depend
-  // on what was trained most recently and shift day to day.
-  useFocusEffect(
-    useCallback(() => {
-      let isActive = true;
-      const syncCompletion = async () => {
-        const player = await loadGame();
-        const questMap = player.lastWorkoutDate === today ? (player.completedToday || {}) : {};
-        if (isActive) {
-          setCompletedToday(questMap);
-          setArchetype(player.targetArchetype);
-          setMuscleLastTrained(player.muscleLastTrained || {});
-        }
-      };
-      syncCompletion();
-      return () => { isActive = false; };
-    }, [today])
-  );
+  if (failed) return <SaveErrorScreen onRetry={reload} />;
+  if (!player) return <View style={styles.safeArea} />;
 
-  // 2. The Symmetry Engine: filter the board to the player's archetype (older
-  // saves with no archetype set fall back to seeing every quest), then type
-  // the array as a Union of Quest or Ghost object
-  const questsForPlayer = archetype
-    ? QUESTS.filter((q) => q.archetypes.includes(archetype))
-    : QUESTS;
-  const displayCards: (Quest | { isGhost: boolean; id: string })[] = [...questsForPlayer];
-
-  if (displayCards.length % 2 !== 0) {
-    displayCards.push({ isGhost: true, id: 'filler-ghost' });
-  }
+  // Older saves with no archetype see every quest
+  const archetype = player.targetArchetype;
+  const quests = archetype ? QUESTS.filter((q) => q.archetypes.includes(archetype)) : QUESTS;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <ScrollView 
         style={styles.container} 
         contentContainerStyle={{ paddingBottom: 100 }}
@@ -62,24 +32,11 @@ export default function QuestBoardScreen() {
           <Text style={styles.title}>Daily Quests</Text>
         </View>
 
-        {/* 3. The Quest Grid */}
         <View style={styles.grid}>
-          {displayCards.map((item) => {
-            
-            // TYPE GUARD: Check if the current item is a Ghost Card
-            if ('isGhost' in item) {
-              return (
-                <View key={item.id} style={[styles.card, styles.ghostCard]}>
-                  <Ionicons name="lock-closed" size={32} color="#27272a" />
-                  <Text style={styles.ghostText}>LOCKED</Text>
-                </View>
-              );
-            }
-
-            // Because of the guard above, TypeScript now knows 'item' IS a Quest
-            const quest = item;
-            const isCleared = (completedToday[quest.id]?.length || 0) >= QUEST_GOAL;
-            const dynamicXp = getDynamicQuestXp(quest, muscleLastTrained, today);
+          {quests.map((quest) => {
+            const doneCount = player.completedToday[quest.id]?.length ?? 0;
+            const isCleared = doneCount >= QUEST_GOAL;
+            const dynamicXp = getQuestBoost(player, quest, today);
             const isBoosted = dynamicXp > quest.xpMultiplier * 1.05;
             const isDiscouraged = dynamicXp < quest.xpMultiplier * 0.95;
 
@@ -93,7 +50,8 @@ export default function QuestBoardScreen() {
               >
                 {isCleared ? (
                   <View style={styles.clearedContent}>
-                    <Ionicons name="checkmark-done" size={32} color="#3f3f46" />
+                    <Ionicons name="checkmark-done" size={32} color="#71717a" />
+                    <Text style={styles.clearedName} numberOfLines={2}>{quest.title}</Text>
                     <Text style={styles.ghostText}>CLEARED</Text>
                   </View>
                 ) : (
@@ -111,6 +69,7 @@ export default function QuestBoardScreen() {
                     <Text style={styles.questName} numberOfLines={2}>
                       {quest.title}
                     </Text>
+                    {doneCount > 0 && <Text style={styles.questProgress}>{doneCount} / {QUEST_GOAL} DONE</Text>}
                     
                     <View style={[
                       styles.rewardPill,
@@ -133,7 +92,7 @@ export default function QuestBoardScreen() {
         </View>
 
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -181,6 +140,10 @@ const styles = StyleSheet.create({
     marginTop: 8
   },
 
+  questProgress: { color: '#a1a1aa', fontSize: 10, fontFamily: 'SpaceMono' },
+
+  clearedName: { color: '#a1a1aa', fontSize: 14, fontFamily: 'CyberpunkFont', textAlign: 'center', marginTop: 8 },
+
   rewardPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -217,7 +180,7 @@ const styles = StyleSheet.create({
   },
 
   ghostText: { 
-    color: '#3f3f46', 
+    color: '#71717a', 
     fontSize: 12, 
     fontWeight: 'bold', 
     marginTop: 8, 

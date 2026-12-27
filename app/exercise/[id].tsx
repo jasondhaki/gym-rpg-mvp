@@ -1,253 +1,182 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, Animated } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, Animated, TextInput, KeyboardAvoidingView, Platform,
+} from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 
-// Data & Storage Imports
-import { QUESTS, EXERCISES, BADGES } from '../../src/data/codex';
-import { loadGame, saveGame } from '../../src/utils/storage';
-import { getDynamicQuestXp } from '../../src/utils/xpBoost';
+import NotFound from '../../src/components/NotFound';
+import SaveErrorScreen from '../../src/components/SaveErrorScreen';
+import { QUESTS, EXERCISES, BADGES, Exercise, Quest } from '../../src/data/codex';
+import { usePlayer } from '../../src/hooks/usePlayer';
+import { toDateKey } from '../../src/utils/dates';
+import { buzz } from '../../src/utils/haptics';
+import {
+  completeExercise, formatSet, getBestSet, getDoneToday, getLastEntry, getReward, isTimedHold, parseInRange,
+  Reward, saveSets, SETS_PER_EXERCISE,
+} from '../../src/utils/progression';
+import { PlayerData, SetEntry, updateGame } from '../../src/utils/storage';
+
+const AUTO_REST_SECONDS = 60;
+const MAX_WEIGHT = 1000;
+const MAX_REPS = 999;
 
 export default function ExerciseDetailScreen() {
-  const { id, questId } = useLocalSearchParams();
+  const { id, questId } = useLocalSearchParams<{ id: string; questId: string }>();
+  const { player, failed, reload } = usePlayer();
+
+  const exercise = EXERCISES.find((ex) => ex.id === id);
+  const quest = QUESTS.find((q) => q.id === questId);
+
+  if (!exercise || !quest) return <NotFound label="EXERCISE NOT FOUND" />;
+  if (failed && !player) return <SaveErrorScreen onRetry={reload} />;
+  if (!player) return <View style={styles.container} />;
+  return <ExerciseSession key={exercise.id} exercise={exercise} quest={quest} player={player} />;
+}
+
+function ExerciseSession({ exercise, quest, player }: { exercise: Exercise; quest: Quest; player: PlayerData }) {
   const router = useRouter();
+  const timed = isTimedHold(exercise);
+  const lastEntry = getLastEntry(player, exercise.id);
+  const bestSet = getBestSet(player, exercise.id);
 
-  const exerciseId = Array.isArray(id) ? id[0] : id;
-  const exercise = EXERCISES.find(ex => ex.id === exerciseId);
-  const quest = QUESTS.find(q => q.id === questId);
-  
-  const MAX_SETS = 3;
-  const GOAL = 5; 
+  // Starts from the saved session, so leaving mid-exercise loses nothing
+  const [sets, setSets] = useState<SetEntry[]>(() => player.activeSession[exercise.id] ?? []);
+  const [weightText, setWeightText] = useState(() => {
+    const previous = sets[sets.length - 1] ?? lastEntry?.sets[0];
+    return previous && previous.weight > 0 ? String(previous.weight) : '';
+  });
+  const [repsText, setRepsText] = useState(() => {
+    const previous = sets[sets.length - 1] ?? lastEntry?.sets[0];
+    return previous && previous.reps > 0 ? String(previous.reps) : timed ? '30' : '10';
+  });
+  const [reward, setReward] = useState<Reward | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const isSyncing = useRef(false);
+  const lastPressAt = useRef(0);
 
-  // --- STATE ---
-  const [setsCompleted, setSetsCompleted] = useState(0);
-  const [isLoaded, setIsLoaded] = useState(false); 
-  const setProgressBar = useRef(new Animated.Value(0)).current;
-
-  const [timeLeft, setTimeLeft] = useState<number | null>(null);
-  const [isTimerActive, setIsTimerActive] = useState(false);
+  const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
+  const [timeLeft, setTimeLeft] = useState(0);
   const timerGlow = useRef(new Animated.Value(0)).current;
+  const setProgressBar = useRef(new Animated.Value(sets.length / SETS_PER_EXERCISE)).current;
 
-  // 1. RECOVERY ENGINE: Load mid-workout progress from AsyncStorage on mount
   useEffect(() => {
-    const recoverSession = async () => {
-      const player = await loadGame();
-      // Access the scratchpad to see if sets were already done for this exercise
-      const savedSets = player.activeSession?.[exerciseId as string] || 0;
-      
-      setSetsCompleted(savedSets);
-      setProgressBar.setValue(savedSets / MAX_SETS); // Instant placement on load
-      setIsLoaded(true);
-    };
-    recoverSession();
-  }, [exerciseId]);
-
-  // 2. PERSISTENCE OBSERVER: Animate bar and save mid-workout count to disk
-  useEffect(() => {
-    if (!isLoaded) return;
-
     Animated.timing(setProgressBar, {
-      toValue: setsCompleted / MAX_SETS,
+      toValue: sets.length / SETS_PER_EXERCISE,
       duration: 400,
       useNativeDriver: false,
     }).start();
+  }, [sets.length, setProgressBar]);
 
-    const persistMidWorkout = async () => {
-      const player = await loadGame();
-      const updatedActiveSession = { 
-        ...player.activeSession, 
-        [exerciseId as string]: setsCompleted 
-      };
-      await saveGame({ ...player, activeSession: updatedActiveSession });
-    };
-    persistMidWorkout();
-  }, [setsCompleted, isLoaded]);
-
-  // 3. TIMER ENGINE
+  // Counts down to a fixed end time, so it stays right after the app is backgrounded
   useEffect(() => {
-    let interval: any; // Fix for NodeJS.Timeout conflict
-    if (isTimerActive && timeLeft !== null && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft(prev => (prev !== null ? prev - 1 : null));
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      }, 1000);
-    } else if (timeLeft === 0) {
-      handleTimerComplete();
-    }
-    return () => { if (interval) clearInterval(interval); };
-  }, [isTimerActive, timeLeft]);
-
-  const startTimer = (seconds: number) => {
-    setTimeLeft(seconds);
-    setIsTimerActive(true);
-    Animated.loop(
+    if (restEndsAt === null) return;
+    const glow = Animated.loop(
       Animated.sequence([
         Animated.timing(timerGlow, { toValue: 1, duration: 500, useNativeDriver: true }),
         Animated.timing(timerGlow, { toValue: 0, duration: 500, useNativeDriver: true }),
       ])
-    ).start();
+    );
+    glow.start();
+    const interval = setInterval(() => {
+      const secondsLeft = Math.ceil((restEndsAt - Date.now()) / 1000);
+      setTimeLeft(Math.max(0, secondsLeft));
+      if (secondsLeft <= 0) {
+        setRestEndsAt(null);
+        buzz.error();
+      }
+    }, 250);
+    return () => {
+      clearInterval(interval);
+      glow.stop();
+    };
+  }, [restEndsAt, timerGlow]);
+
+  const startTimer = (seconds: number) => {
+    setTimeLeft(seconds);
+    setRestEndsAt(Date.now() + seconds * 1000);
   };
 
-  const handleTimerComplete = async () => {
-    setIsTimerActive(false);
-    setTimeLeft(null);
-    timerGlow.setValue(0);
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+  const weight = weightText.trim() === '' ? 0 : parseInRange(weightText, 0, MAX_WEIGHT);
+  const reps = parseInRange(repsText, 1, MAX_REPS);
+  const isInputValid = !Number.isNaN(weight) && Number.isInteger(reps);
+
+  const isDoneToday = getDoneToday(player).includes(exercise.id);
+  const isFinalStep = sets.length >= SETS_PER_EXERCISE;
+
+  const changeSets = (next: SetEntry[]) => {
+    setSets(next);
+    updateGame((save) => saveSets(save, exercise.id, next))
+      .then(() => setSaveFailed(false))
+      .catch(() => setSaveFailed(true));
   };
 
   const handleCompleteSet = () => {
-    if (setsCompleted < MAX_SETS) {
-      const nextSet = setsCompleted + 1;
-      setSetsCompleted(nextSet);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      if (nextSet < MAX_SETS) startTimer(60); 
+    if (!isInputValid) {
+      buzz.error();
+      return;
     }
+    const next = [...sets, { weight, reps }];
+    changeSets(next);
+    buzz.medium();
+    if (next.length < SETS_PER_EXERCISE) startTimer(AUTO_REST_SECONDS);
+    else setRestEndsAt(null);
+  };
+
+  const handleUndoSet = () => {
+    buzz.light();
+    setRestEndsAt(null);
+    changeSets(sets.slice(0, -1));
   };
 
   const handleSyncProgress = async () => {
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    if (!quest || !exercise) { router.back(); return; }
-
-    const player = await loadGame();
-    // Dhaka Local Time Standardization
-    const today = new Date().toLocaleDateString('en-CA'); 
-    const currentQuestId = Array.isArray(questId) ? questId[0] : questId;
-
-    const previousCount = (player.lastWorkoutDate === today && player.completedToday?.[currentQuestId as string])
-      ? player.completedToday[currentQuestId as string].length : 0;
-    const isEligibleForRewards = previousCount < GOAL;
-
-    let questMap = { ...player.completedToday };
-    if (!questMap[currentQuestId as string]) questMap[currentQuestId as string] = [];
-    if (!questMap[currentQuestId as string].includes(exerciseId as string)) {
-      questMap[currentQuestId as string].push(exerciseId as string);
+    if (isSyncing.current) return;
+    isSyncing.current = true;
+    try {
+      let before = player;
+      const after = await updateGame((save) => {
+        before = save;
+        return completeExercise(save, exercise, quest, sets, toDateKey());
+      });
+      setSaveFailed(false);
+      setReward(getReward(before, after, exercise.id));
+      buzz.success();
+    } catch {
+      setSaveFailed(true);
+      buzz.error();
+    } finally {
+      isSyncing.current = false;
     }
-
-    let newLevel = player.level || 1;
-    let newTotalXp = player.totalXp || 0;
-    let newStr = player.str || 10;
-    let newEnd = player.end || 10;
-    let newStreak = player.currentStreak || 0;
-    let newLifetimeVolume = player.lifetimeVolume || 0;
-
-    // Snapshot the dynamic Push/Pull/Legs rotation boost BEFORE this session's
-    // muscle-training record is updated below, so it reflects prior days only.
-    const dynamicQuestMultiplier = getDynamicQuestXp(quest, player.muscleLastTrained, today);
-
-    if (isEligibleForRewards) {
-      const baseUnitXp = (1000 * dynamicQuestMultiplier) / 10;
-      if (player.lastWorkoutDate !== today) {
-        // Rest Shield days don't break a streak, so step back over them
-        // to the most recent day that needed a workout.
-        const restDays = player.restDaysUsed || [];
-        const checkDay = new Date();
-        checkDay.setDate(checkDay.getDate() - 1);
-        let checkDayStr = checkDay.toLocaleDateString('en-CA');
-        while (checkDayStr !== player.lastWorkoutDate && restDays.includes(checkDayStr)) {
-          checkDay.setDate(checkDay.getDate() - 1);
-          checkDayStr = checkDay.toLocaleDateString('en-CA');
-        }
-        newStreak = (player.lastWorkoutDate === checkDayStr) ? (player.currentStreak || 0) + 1 : 1;
-      }
-
-      // Combat Attribute gains are driven by the specific EXERCISE just
-      // performed (a Deadlift trains STR, a Cable Curl trains END), not by
-      // the quest it was pulled from — a quest is just a themed grouping.
-      const exerciseFocus = exercise.attributeFocus;
-
-      // Archetype class bonus: Juggernaut/Athlete specialize in their matching
-      // attribute focus, Aesthetic is a flat generalist bonus across the board
-      const archetype = player.targetArchetype;
-      const archetypeXpMultiplier =
-        (archetype === 'Juggernaut' && exerciseFocus === 'STR') ||
-        (archetype === 'Athlete' && exerciseFocus === 'END')
-          ? 1.1
-          : archetype === 'Aesthetic'
-          ? 1.05
-          : 1.0;
-
-      newTotalXp += Math.floor(baseUnitXp * (newStreak >= 3 ? 1.2 : 1.0) * archetypeXpMultiplier);
-      const getRequiredXp = (lvl: number) => Math.floor(500 * Math.pow(lvl, 1.5));
-      while (newTotalXp >= getRequiredXp(newLevel)) {
-        newTotalXp -= getRequiredXp(newLevel);
-        newLevel++;
-      }
-      newLifetimeVolume += 50;
-      if (exerciseFocus === 'STR') newStr += archetype === 'Juggernaut' ? 0.6 : 0.5;
-      else if (exerciseFocus === 'END') newEnd += archetype === 'Athlete' ? 0.6 : 0.5;
-    }
-
-    // --- CLEANUP: Purge this exercise from Active Sessions once synced ---
-    const updatedActiveSession = { ...player.activeSession };
-    delete updatedActiveSession[exerciseId as string];
-
-    // Record today against this muscle group regardless of reward eligibility —
-    // the training happened either way, and the next day's dynamic XP boost
-    // engine (src/utils/xpBoost.ts) needs an accurate recovery history.
-    const updatedMuscleLastTrained = { ...player.muscleLastTrained, [exercise.muscleGroup]: today };
-
-    const potentialState = {
-      ...player,
-      level: newLevel,
-      totalXp: newTotalXp,
-      currentStreak: newStreak,
-      lifetimeVolume: newLifetimeVolume,
-      str: Number(newStr.toFixed(1)),
-      end: Number(newEnd.toFixed(1)),
-      activeSession: updatedActiveSession,
-      muscleLastTrained: updatedMuscleLastTrained,
-    };
-
-    // Corrected Badge comparison logic (Array length vs Numeric)
-    const newlyUnlockedBadges: string[] = [];
-    const currentUnlocked = player.unlockedBadges || [];
-    BADGES.forEach((badge) => {
-      if (!currentUnlocked.includes(badge.id)) {
-        const val = potentialState[badge.requirement.field as keyof typeof potentialState];
-        const compareValue = Array.isArray(val) ? val.length : (val as number);
-        if (compareValue >= badge.requirement.value) newlyUnlockedBadges.push(badge.id);
-      }
-    });
-
-    if (newlyUnlockedBadges.length > 0) await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-
-    await saveGame({
-      ...potentialState,
-      lastWorkoutDate: today,
-      completedToday: questMap,
-      unlockedBadges: [...currentUnlocked, ...newlyUnlockedBadges],
-    });
-    
-    router.back();
   };
 
-  if (!exercise || !isLoaded) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.loadingBox}>
-          <Text style={styles.loadingText}>SYNCHRONIZING...</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  const isFinalStep = setsCompleted === MAX_SETS;
+  const [action, actionLabel] =
+    reward || isDoneToday ? [() => router.back(), 'RETURN TO QUEST']
+    : isFinalStep ? [handleSyncProgress, 'FINISH EXERCISE']
+    : [handleCompleteSet, `COMPLETE SET ${sets.length + 1}`];
+  // The button changes meaning in place, so a double tap would trigger the next action too
+  const handleAction = () => {
+    const now = Date.now();
+    if (now - lastPressAt.current < 500) return;
+    lastPressAt.current = now;
+    action();
+  };
+  const isFilled = isFinalStep || !!reward || isDoneToday;
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}><Ionicons name="chevron-down" size={32} color="white" /></TouchableOpacity>
-        <View><Text style={styles.headerTitle}>EXERCISE INTEL</Text><Text style={styles.headerSubtitle}>{quest?.title.toUpperCase()}</Text></View>
+        <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back to quest"><Ionicons name="chevron-down" size={32} color="white" /></TouchableOpacity>
+        <View><Text style={styles.headerTitle}>EXERCISE INTEL</Text><Text style={styles.headerSubtitle}>{quest.title.toUpperCase()}</Text></View>
         <View style={{ width: 44 }} /> 
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.imageBox}>
           <Image source={exercise.imagePath} style={styles.image} resizeMode="contain" />
-          <View style={[styles.cornerTopLeft, { borderColor: quest?.color || '#10b981' }]} />
-          <View style={[styles.cornerBottomRight, { borderColor: quest?.color || '#10b981' }]} />
+          <View style={[styles.cornerTopLeft, { borderColor: quest.color }]} />
+          <View style={[styles.cornerBottomRight, { borderColor: quest.color }]} />
         </View>
 
         <View style={styles.infoSection}>
@@ -274,25 +203,98 @@ export default function ExerciseDetailScreen() {
             <View style={styles.sectionHeaderRow}>
               <Ionicons name="layers-outline" size={14} color="#71717a" />
               <Text style={[styles.sectionLabel, { color: '#71717a' }]}>SET PROGRESS</Text>
-              <Text style={styles.setCountText}>{setsCompleted} / {MAX_SETS}</Text>
+              <Text style={styles.setCountText}>{sets.length} / {SETS_PER_EXERCISE}</Text>
             </View>
             <View style={styles.progressBarTrack}>
               <Animated.View style={[
                 styles.progressBarFill, 
-                { width: setProgressBar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), backgroundColor: quest?.color || '#10b981' }
+                { width: setProgressBar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), backgroundColor: quest.color }
               ]} />
             </View>
+
+            {sets.map((set, index) => (
+              <View key={index} style={styles.setRow}>
+                <Text style={styles.setRowLabel}>SET {index + 1}</Text>
+                <Text style={styles.setRowValue}>{set.reps > 0 ? formatSet(set, timed) : 'DONE'}</Text>
+                {index === sets.length - 1 && !reward && !isDoneToday && (
+                  <TouchableOpacity onPress={handleUndoSet} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Undo set ${index + 1}`}>
+                    <Ionicons name="arrow-undo" size={18} color="#a1a1aa" />
+                  </TouchableOpacity>
+                )}
+              </View>
+            ))}
+
+            {!isFinalStep && !reward && !isDoneToday && (
+              <>
+                <View style={styles.inputRow}>
+                  <View style={styles.inputCard}>
+                    <Text style={styles.inputLabel}>WEIGHT (KG)</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={weightText}
+                      onChangeText={setWeightText}
+                      placeholder="Bodyweight"
+                      placeholderTextColor="#71717a"
+                      keyboardType="decimal-pad"
+                      maxLength={6}
+                      selectTextOnFocus
+                      accessibilityLabel="Weight in kilograms. Leave empty for bodyweight"
+                    />
+                  </View>
+                  <View style={styles.inputCard}>
+                    <Text style={styles.inputLabel}>{timed ? 'SECONDS' : 'REPS'}</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={repsText}
+                      onChangeText={setRepsText}
+                      keyboardType="number-pad"
+                      maxLength={3}
+                      selectTextOnFocus
+                      accessibilityLabel={timed ? 'Seconds held' : 'Repetitions'}
+                    />
+                  </View>
+                </View>
+                {!isInputValid && (
+                  <Text style={styles.errorText}>
+                    Enter a weight up to {MAX_WEIGHT} kg and at least 1 {timed ? 'second' : 'rep'}.
+                  </Text>
+                )}
+              </>
+            )}
+
+            {lastEntry && !reward && (
+              <Text style={styles.previousText}>
+                LAST {lastEntry.sets.filter((set) => set.reps > 0).map((set) => formatSet(set, timed)).join(', ') || '--'}
+                {bestSet ? `\nBEST ${formatSet(bestSet, timed)}` : ''}
+              </Text>
+            )}
+            {saveFailed && <Text style={styles.errorText}>Could not save to this phone. Free up some storage, then try again.</Text>}
           </View>
 
-          <View style={styles.timerSection}>
+          {isDoneToday && !reward && (
+            <Text style={styles.previousText}>Already logged today. It can earn XP again tomorrow.</Text>
+          )}
+
+          {reward && (
+            <View style={[styles.rewardBox, { borderColor: quest.color }]} accessibilityLiveRegion="polite">
+              <Text style={[styles.rewardXp, { color: quest.color }]}>+{reward.xp} XP</Text>
+              {reward.levelsGained > 0 && <Text style={styles.rewardLine}>LEVEL UP</Text>}
+              {reward.personalBest && <Text style={styles.rewardLine}>NEW RECORD: {formatSet(reward.personalBest, timed)}</Text>}
+              {BADGES.filter((badge) => reward.newBadges.includes(badge.id)).map((badge) => (
+                <Text key={badge.id} style={styles.rewardLine}>MEDAL UNLOCKED: {badge.name}</Text>
+              ))}
+            </View>
+          )}
+
+          {!reward && !isDoneToday && <View style={styles.timerSection}>
             <View style={styles.sectionHeaderRow}>
               <Ionicons name="hourglass-outline" size={16} color="#71717a" />
               <Text style={[styles.sectionLabel, { color: '#71717a' }]}>REST TIMERS</Text>
             </View>
-            {timeLeft !== null ? (
+            {restEndsAt !== null ? (
               <Animated.View style={[styles.activeTimerBox, { opacity: timerGlow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }]}>
                 <Text style={styles.timerCountdown}>{Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}</Text>
-                <TouchableOpacity onPress={() => setTimeLeft(null)} style={styles.abortButton}><Text style={styles.abortText}>ABORT</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => setRestEndsAt(null)} style={styles.abortButton}><Text style={styles.abortText}>ABORT</Text></TouchableOpacity>
               </Animated.View>
             ) : (
               <View style={styles.timerOptions}>
@@ -303,35 +305,35 @@ export default function ExerciseDetailScreen() {
                 ))}
               </View>
             )}
-          </View>
+          </View>}
 
           <View style={styles.divider} />
           <View style={styles.sectionHeaderRow}>
-            <Ionicons name="construct-outline" size={18} color={quest?.color || '#10b981'} />
-            <Text style={[styles.sectionLabel, { color: quest?.color || '#10b981' }]}>EXECUTION PROTOCOL</Text>
+            <Ionicons name="construct-outline" size={18} color={quest.color} />
+            <Text style={[styles.sectionLabel, { color: quest.color }]}>EXECUTION PROTOCOL</Text>
           </View>
 
           {exercise.instructions.map((step, index) => (
             <View key={index} style={styles.stepRow}>
-              <View style={[styles.stepNumberCircle, { backgroundColor: (quest?.color || '#10b981') + '40' }]}><Text style={[styles.stepNumber, { color: quest?.color || '#10b981' }]}>{index + 1}</Text></View>
+              <View style={[styles.stepNumberCircle, { backgroundColor: quest.color + '40' }]}><Text style={[styles.stepNumber, { color: quest.color }]}>{index + 1}</Text></View>
               <Text style={styles.stepText}>{step}</Text>
             </View>
           ))}
         </View>
       </ScrollView>
 
-      <TouchableOpacity 
+      <TouchableOpacity
         style={[
-          styles.doneButton, 
-          { backgroundColor: isFinalStep ? (quest?.color === '#ffffff' ? '#ffffff' : (quest?.color || '#10b981')) : '#18181b' },
-          !isFinalStep && { borderWidth: 1, borderColor: quest?.color || '#10b981' }
-        ]} 
-        onPress={isFinalStep ? handleSyncProgress : handleCompleteSet}
+          styles.doneButton,
+          { backgroundColor: isFilled ? quest.color : '#18181b' },
+          !isFilled && { borderWidth: 1, borderColor: quest.color },
+        ]}
+        onPress={handleAction}
+        accessibilityRole="button"
       >
-        <Text style={[styles.doneButtonText, !isFinalStep && { color: quest?.color || '#10b981' }]}>
-          {isFinalStep ? 'SYNC & DISMISS' : `COMPLETE SET ${setsCompleted + 1}`}
-        </Text>
+        <Text style={[styles.doneButtonText, { color: isFilled ? '#09090b' : quest.color }]}>{actionLabel}</Text>
       </TouchableOpacity>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -343,8 +345,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 15, paddingVertical: 10 },
   headerTitle: { color: '#71717a', fontSize: 10, letterSpacing: 4, fontFamily: 'monospace', textAlign: 'center' },
   headerSubtitle: { color: '#3f3f46', fontSize: 8, letterSpacing: 1, fontFamily: 'monospace', textAlign: 'center' },
-  scrollContent: { paddingBottom: 150 },
-  imageBox: { width: '90%', aspectRatio: 1, alignSelf: 'center', backgroundColor: '#111113', borderRadius: 24, padding: 30, marginVertical: 20, borderWidth: 1, borderColor: '#18181b' },
+  scrollContent: { paddingBottom: 30 },
+  imageBox: { width: '60%', aspectRatio: 1, alignSelf: 'center', backgroundColor: '#111113', borderRadius: 24, padding: 30, marginVertical: 20, borderWidth: 1, borderColor: '#18181b' },
   image: { width: '100%', height: '100%' },
   cornerTopLeft: { position: 'absolute', top: -1, left: -1, width: 20, height: 20, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 24 },
   cornerBottomRight: { position: 'absolute', bottom: -1, right: -1, width: 20, height: 20, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 24 },
@@ -358,6 +360,18 @@ const styles = StyleSheet.create({
   setCountText: { color: 'white', fontSize: 12, fontWeight: 'bold', fontFamily: 'monospace', marginLeft: 'auto' },
   progressBarTrack: { height: 8, backgroundColor: '#18181b', borderRadius: 4, marginTop: 10, borderWidth: 1, borderColor: '#27272a', overflow: 'hidden' },
   progressBarFill: { height: '100%', borderRadius: 4 },
+  setRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
+  setRowLabel: { color: '#a1a1aa', fontSize: 12, fontFamily: 'monospace' },
+  setRowValue: { color: 'white', fontSize: 14, fontWeight: 'bold', fontFamily: 'monospace', flex: 1 },
+  inputRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  inputCard: { flex: 1, backgroundColor: '#18181b', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#27272a' },
+  inputLabel: { color: '#a1a1aa', fontSize: 10, fontWeight: 'bold', letterSpacing: 1, fontFamily: 'monospace' },
+  input: { color: 'white', fontSize: 20, fontWeight: 'bold', paddingVertical: 6, minWidth: 0 },
+  previousText: { color: '#a1a1aa', fontSize: 12, lineHeight: 18, fontFamily: 'monospace', marginTop: 12 },
+  errorText: { color: '#f87171', fontSize: 12, marginTop: 10 },
+  rewardBox: { borderWidth: 1, borderRadius: 16, backgroundColor: '#111113', padding: 20, alignItems: 'center', gap: 6, marginBottom: 25 },
+  rewardXp: { fontSize: 32, fontFamily: 'CyberpunkFont' },
+  rewardLine: { color: 'white', fontSize: 13, fontWeight: 'bold', textAlign: 'center' },
   timerSection: { marginBottom: 25, backgroundColor: '#111113', padding: 15, borderRadius: 12, borderWidth: 1, borderColor: '#18181b' },
   timerOptions: { flexDirection: 'row', gap: 10, marginTop: 10 },
   timerBtn: { flex: 1, paddingVertical: 10, backgroundColor: '#18181b', borderRadius: 8, alignItems: 'center', borderWidth: 1, borderColor: '#27272a' },
@@ -373,6 +387,6 @@ const styles = StyleSheet.create({
   stepNumberCircle: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginRight: 15 },
   stepNumber: { fontSize: 11, fontWeight: 'bold' },
   stepText: { color: '#a1a1aa', fontSize: 14, lineHeight: 20, flex: 1 },
-  doneButton: { position: 'absolute', bottom: 30, left: 25, right: 25, paddingVertical: 20, borderRadius: 16, alignItems: 'center', elevation: 5 },
+  doneButton: { marginHorizontal: 25, marginVertical: 12, paddingVertical: 20, borderRadius: 16, alignItems: 'center', elevation: 5 },
   doneButtonText: { fontSize: 16, fontWeight: 'bold', letterSpacing: 2, fontFamily: 'CyberpunkFont' }
 });

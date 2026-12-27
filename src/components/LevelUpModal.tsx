@@ -5,10 +5,11 @@ import { Ionicons } from '@expo/vector-icons';
 interface LevelUpModalProps {
   isVisible: boolean;
   newLevel: number;
+  levelsGained: number;
   onClose: () => void;
 }
 
-export default function LevelUpModal({ isVisible, newLevel, onClose }: LevelUpModalProps) {
+export default function LevelUpModal({ isVisible, newLevel, levelsGained, onClose }: LevelUpModalProps) {
   // 1. Animation Controllers
   const fadeAnim = useRef(new Animated.Value(0)).current; // For the text
   const scaleAnim = useRef(new Animated.Value(0.3)).current; // For the text (pop effect)
@@ -76,7 +77,7 @@ export default function LevelUpModal({ isVisible, newLevel, onClose }: LevelUpMo
             <Text style={styles.newLevelText}>Level {newLevel}</Text>
           </View>
 
-          <Text style={styles.statusEffect}>Permanent Stat Boost Applied: +1 STR</Text>
+          <Text style={styles.statusEffect}>Permanent Stat Boost Applied: +{levelsGained} STR</Text>
 
           {/* Accept Button */}
           <TouchableOpacity style={styles.button} onPress={onClose}>

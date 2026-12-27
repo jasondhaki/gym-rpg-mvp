@@ -6,6 +6,7 @@
 // Legs rotation (an established, science-backed split structure) while
 // respecting the ~48h minimum recovery window per muscle group.
 import { MuscleGroup, Quest } from '../data/codex';
+import { daysBetween } from './dates';
 
 type RotationGroup = 'Push' | 'Pull' | 'Legs';
 
@@ -40,27 +41,20 @@ const MAX_MULTIPLIER = 1.6;
 
 export type MuscleHistory = Partial<Record<MuscleGroup, string>>; // muscle -> last-trained date (YYYY-MM-DD)
 
-function daysBetween(earlier: string, later: string): number {
-  const a = new Date(earlier + 'T00:00:00');
-  const b = new Date(later + 'T00:00:00');
-  return Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24));
-}
-
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-// Which rotation group (if any) was most recently trained, and how many
-// days ago - used to fade the nudge out over time.
-function getLastTrainedRotation(history: MuscleHistory, today: string): { group: RotationGroup; daysAgo: number } | null {
-  let best: { group: RotationGroup; daysAgo: number } | null = null;
-  for (const [muscle, date] of Object.entries(history) as [MuscleGroup, string][]) {
-    const group = ROTATION_GROUP[muscle];
-    if (!group || !date) continue;
-    const daysAgo = daysBetween(date, today);
-    if (!best || daysAgo < best.daysAgo) best = { group, daysAgo };
-  }
-  return best;
+// The rotation groups trained on the most recent training day, and how many days
+// ago that was. Several groups can share a day (Full Body trains all three).
+function getLastTrainedRotation(history: MuscleHistory, today: string): { groups: RotationGroup[]; daysAgo: number } {
+  const trained = (Object.entries(history) as [MuscleGroup, string][])
+    .flatMap(([muscle, date]) => {
+      const group = ROTATION_GROUP[muscle];
+      return group && date ? [{ group, daysAgo: Math.max(0, daysBetween(date, today)) }] : [];
+    });
+  const daysAgo = Math.min(...trained.map((t) => t.daysAgo));
+  return { groups: trained.filter((t) => t.daysAgo === daysAgo).map((t) => t.group), daysAgo };
 }
 
 // A 0.4x-1.6x freshness multiplier for a single muscle group: discouraged
@@ -72,10 +66,10 @@ export function getMuscleFreshness(muscle: MuscleGroup, history: MuscleHistory |
   const lastTrained = getLastTrainedRotation(safeHistory, today);
 
   let rotationMultiplier = 1.0;
-  if (rotationGroup && lastTrained) {
+  if (rotationGroup && lastTrained.groups.length > 0) {
     const raw =
-      rotationGroup === lastTrained.group ? 0.5 :
-      rotationGroup === NEXT_IN_ROTATION[lastTrained.group] ? 1.5 :
+      lastTrained.groups.includes(rotationGroup) ? 0.5 :
+      lastTrained.groups.some((group) => NEXT_IN_ROTATION[group] === rotationGroup) ? 1.5 :
       0.75;
     const decay = clamp(1 - lastTrained.daysAgo / ROTATION_DECAY_DAYS, 0, 1);
     rotationMultiplier = 1.0 + (raw - 1.0) * decay;

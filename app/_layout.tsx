@@ -1,4 +1,4 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { DarkTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
@@ -10,14 +10,15 @@ import { useFonts } from 'expo-font';
 import { BlackOpsOne_400Regular } from '@expo-google-fonts/black-ops-one';
 import { SpaceMono_400Regular } from '@expo-google-fonts/space-mono';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import CustomSplash from '../src/components/CustomSplash'; 
 
 // Keep the native splash visible while we load initial assets
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Every screen is dark, whatever the phone's own theme is
+const THEME = { ...DarkTheme, colors: { ...DarkTheme.colors, background: '#09090b' } };
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   const [appReady, setAppReady] = useState(false);
 
   const [fontsLoaded, fontError] = useFonts({
@@ -32,7 +33,7 @@ export default function RootLayout() {
   useEffect(() => {
     // 1. Kill the native "slide" immediately once fonts are settled
     if (fontsSettled) {
-      SplashScreen.hideAsync();
+      SplashScreen.hideAsync().catch(() => {});
     }
 
     // 2. Your custom 2.5s cinematic timer
@@ -49,14 +50,15 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={THEME}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" options={{ animation: 'fade' }} />
         <Stack.Screen name="(tabs)" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
-        <Stack.Screen name="workout" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="workout/[id]" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="exercise/[id]" options={{ presentation: 'fullScreenModal' }} />
       </Stack>
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
     </ThemeProvider>
   );
 }
