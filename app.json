@@ -2,7 +2,7 @@
   "expo": {
     "name": "Gym Levelling",
     "slug": "gym-rpg-mvp",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "gymrpgmvp",
@@ -20,7 +20,8 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.falconiris.gymrpgmvp"
+      "package": "com.falconiris.gymrpgmvp",
+      "versionCode": 2
     },
     "web": {
       "output": "static",
