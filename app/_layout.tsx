@@ -44,8 +44,12 @@ export default function RootLayout() {
     return () => clearTimeout(timer);
   }, [fontsSettled]);
 
+  // The native splash still covers the screen here. Drawing the title before its font
+  // loads makes Android size it for the narrower system font, which cuts off both ends.
+  if (!fontsSettled) return null;
+
   // 3. Show your CustomSplash (Loading Screen) while the timer runs
-  if (!fontsSettled || !appReady) {
+  if (!appReady) {
     return <CustomSplash />;
   }
 
