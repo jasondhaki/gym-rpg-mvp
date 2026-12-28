@@ -13,7 +13,7 @@ export default function CustomSplash() {
       
       {/* Natively rendered text */}
       <View style={styles.textContainer}>
-        <Text style={styles.title}>Gym Levelling</Text>
+        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>Gym Levelling</Text>
         <Text style={styles.credits}>Developed By: Jason Dhaki</Text>
       </View>
     </View>
@@ -38,6 +38,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
+    width: '100%',
     color: '#10b981', 
     fontSize: 32,
     fontFamily: 'CyberpunkFont', 

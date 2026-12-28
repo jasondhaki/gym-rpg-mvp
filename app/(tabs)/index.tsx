@@ -37,13 +37,6 @@ const BioTile = ({ label, value }: { label: string; value: string }) => (
   </View>
 );
 
-const getRankDetails = (level: number) => {
-  if (level < 10) return { title: 'ROOKIE LIFTER', icon: 'shield-half-outline', color: '#a1a1aa', border: '#3f3f46', glow: 0 };
-  if (level < 25) return { title: 'IRON WARRIOR', icon: 'shield', color: '#94a3b8', border: '#64748b', glow: 0.2 };
-  if (level < 50) return { title: 'STEEL VANGUARD', icon: 'shield-checkmark', color: '#fbbf24', border: '#b45309', glow: 0.5 };
-  return { title: 'APEX TITAN', icon: 'diamond', color: '#10b981', border: '#047857', glow: 0.8 };
-};
-
 const StatBar = ({ iconName, current, max, color }: { iconName: any, current: number, max: number, color: string }) => {
   const fillPercentage = Math.min((current / max) * 100, 100);
   return (
@@ -66,7 +59,7 @@ const DetailedStatBar = ({ label, current, max, color }: { label: string, curren
         <Text style={[styles.detailedStatLabel, { color }]}>{label}</Text>
         <Text style={styles.detailedStatNumbers}>{current} <Text style={{color: '#71717a'}}>/ {max}</Text></Text>
       </View>
-      <View style={styles.statTrack}>
+      <View style={[styles.statTrack, styles.detailedStatTrack]}>
         <View style={[styles.statFill, { width: `${fillPercentage}%`, backgroundColor: color }]} />
       </View>
     </View>
@@ -120,7 +113,6 @@ export default function HubScreen() {
   const requiredXP = getRequiredXp(player.level);
   const xpPercentage = Math.min((player.totalXp / requiredXP) * 100, 100);
 
-  const rankInfo = getRankDetails(player.level);
   const strMax = Math.max(100, Math.ceil((player.str || 10) / 100) * 100);
   const endMax = Math.max(100, Math.ceil((player.end || 10) / 100) * 100);
   const volMax = Math.max(10000, Math.ceil((player.lifetimeVolume || 0) / 10000) * 10000);
@@ -133,8 +125,8 @@ export default function HubScreen() {
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         
         <View style={styles.header}>
-          <View style={[styles.avatarCircle, { borderColor: rankInfo.border, shadowColor: rankInfo.color, shadowOpacity: rankInfo.glow, elevation: rankInfo.glow > 0 ? 10 : 0 }]}>
-            <Ionicons name={rankInfo.icon as any} size={40} color={rankInfo.color} />
+          <View style={[styles.avatarCircle, { borderColor: archetypeInfo?.color ?? '#3f3f46' }]}>
+            <Ionicons name={archetypeInfo?.icon ?? 'person'} size={40} color={archetypeInfo?.color ?? '#a1a1aa'} />
           </View>
           <View style={styles.headerText}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -146,7 +138,7 @@ export default function HubScreen() {
                 </View>
               )}
             </View>
-            <Text style={[styles.rank, { color: rankInfo.color }]}>{rankInfo.title}</Text>
+            {archetypeInfo && <Text style={styles.focus}>{archetypeInfo.tagline}</Text>}
           </View>
         </View>
 
@@ -208,7 +200,8 @@ export default function HubScreen() {
           <View style={styles.weekRow}>
             {WEEK_DAYS.map((dayName, index) => {
               const date = addDays(monday, index);
-              const active = streakDates.includes(date);
+              // Days trained before a broken streak still count as trained this week
+              const active = streakDates.includes(date) || player.history.some((entry) => entry.date === date);
               const resting = player.restDaysUsed.includes(date);
               return (
                 <View key={index} style={[
@@ -303,10 +296,10 @@ const styles = StyleSheet.create({
   loadingContainer: { flex: 1, backgroundColor: '#09090b' },
   container: { flex: 1, padding: 20, paddingTop: 24 },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: 40 },
-  avatarCircle: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#18181b', borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginRight: 16, shadowOffset: { width: 0, height: 0 }, shadowRadius: 15 },
+  avatarCircle: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#18181b', borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginRight: 16 },
   headerText: { flex: 1 },
   username: { flexShrink: 1, color: 'white', fontSize: 28, fontWeight: 'bold' },
-  rank: { fontSize: 16, textTransform: 'uppercase', letterSpacing: 1, marginTop: 4, fontFamily: 'CyberpunkFont' },
+  focus: { color: '#a1a1aa', fontSize: 14, marginTop: 4 },
   globalMultiplierBadge: { backgroundColor: '#10b981', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, marginLeft: 12 },
   globalMultiplierText: { color: '#09090b', fontWeight: 'bold', fontSize: 12, marginLeft: 4, fontFamily: 'monospace' },
   statsCard: { backgroundColor: '#18181b', borderRadius: 16, padding: 20, marginBottom: 24, borderWidth: 1, borderColor: '#27272a' },
@@ -358,7 +351,9 @@ const styles = StyleSheet.create({
   bioTile: { flex: 1, backgroundColor: '#09090b', borderRadius: 10, paddingVertical: 10, alignItems: 'center', borderWidth: 1, borderColor: '#27272a' },
   bioTileLabel: { color: '#71717a', fontSize: 8, fontWeight: 'bold', letterSpacing: 1, marginBottom: 4, fontFamily: 'monospace' },
   bioTileValue: { color: 'white', fontSize: 14, fontWeight: 'bold', fontFamily: 'monospace' },
-  detailedStatContainer: { marginBottom: 24 },
+  detailedStatContainer: { marginBottom: 16 },
+  // statTrack fills a row; in this column that would collapse its height to zero
+  detailedStatTrack: { flexGrow: 0, flexShrink: 0, flexBasis: 8 },
   detailedStatHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8, paddingHorizontal: 12 },
   detailedStatLabel: { fontSize: 14, fontWeight: 'bold', fontFamily: 'monospace', letterSpacing: 1 },
   detailedStatNumbers: { color: 'white', fontSize: 14, fontWeight: 'bold', fontFamily: 'monospace' },

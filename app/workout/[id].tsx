@@ -6,10 +6,10 @@ import { Ionicons } from '@expo/vector-icons';
 
 import NotFound from '../../src/components/NotFound';
 import SaveErrorScreen from '../../src/components/SaveErrorScreen';
-import { QUESTS, EXERCISES, Exercise } from '../../src/data/codex';
+import { QUESTS, Exercise } from '../../src/data/codex';
 import { usePlayer } from '../../src/hooks/usePlayer';
 import { buzz } from '../../src/utils/haptics';
-import { getDoneToday, getQuestBoost, pickExercises, QUEST_GOAL, SETS_PER_EXERCISE } from '../../src/utils/progression';
+import { getDoneToday, getQuestBoost, getQuestPool, pickExercises, QUEST_GOAL, SETS_PER_EXERCISE } from '../../src/utils/progression';
 
 export default function ActionChamberScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -32,11 +32,7 @@ export default function ActionChamberScreen() {
   const availableOps = activeExercises.filter((ex) => !doneToday.includes(ex.id));
 
   const rerollExercise = (exerciseId: string) => {
-    const pool = EXERCISES.filter((ex) =>
-      quest.targetMuscles.includes(ex.muscleGroup) &&
-      !activeExercises.some((active) => active.id === ex.id) &&
-      !doneToday.includes(ex.id)
-    );
+    const pool = getQuestPool(player, quest).filter((ex) => !activeExercises.some((active) => active.name === ex.name));
     if (pool.length === 0) {
       buzz.error();
       return;
@@ -45,6 +41,9 @@ export default function ActionChamberScreen() {
     const replacement = pool[Math.floor(Math.random() * pool.length)];
     setActiveExercises(activeExercises.map((ex) => (ex.id === exerciseId ? replacement : ex)));
   };
+
+  const fullPool = getQuestPool(player, quest);
+  const isShowingAll = availableOps.length >= fullPool.length;
 
   const progressWidth = Math.min((completedCount / QUEST_GOAL) * 100, 100);
   const dynamicXp = getQuestBoost(player, quest, today);
@@ -122,9 +121,11 @@ export default function ActionChamberScreen() {
                   color={ex.attributeFocus === 'STR' ? '#ef4444' : '#3b82f6'}
                   style={styles.attributeIcon}
                 />
-                <TouchableOpacity onPress={() => rerollExercise(ex.id)} style={styles.rerollButton} accessibilityRole="button" accessibilityLabel={`Swap ${ex.name} for another exercise`}>
-                  <Ionicons name="refresh" size={20} color="#71717a" />
-                </TouchableOpacity>
+                {!isShowingAll && (
+                  <TouchableOpacity onPress={() => rerollExercise(ex.id)} style={styles.rerollButton} accessibilityRole="button" accessibilityLabel={`Swap ${ex.name} for another exercise`}>
+                    <Ionicons name="refresh" size={20} color="#a1a1aa" />
+                  </TouchableOpacity>
+                )}
               </View>
             ))
           ) : (
@@ -132,6 +133,11 @@ export default function ActionChamberScreen() {
               <Ionicons name="flash" size={50} color="#3f3f46" />
               <Text style={styles.emptyStateText}>ALL CODEX ENTRIES EXHAUSTED</Text>
             </View>
+          )}
+          {!isShowingAll && (
+            <TouchableOpacity style={styles.showAllButton} onPress={() => setActiveExercises(fullPool)} accessibilityRole="button">
+              <Text style={styles.showAllText}>SHOW ALL {fullPool.length} EXERCISES</Text>
+            </TouchableOpacity>
           )}
         </View>
       </ScrollView>
@@ -160,10 +166,12 @@ const styles = StyleSheet.create({
   objectiveBox: { backgroundColor: '#18181b', padding: 20, borderRadius: 16, borderLeftWidth: 4, borderWidth: 1, borderColor: '#27272a', marginBottom: 30 },
   objectiveLabel: { color: '#71717a', fontSize: 12, letterSpacing: 2, marginBottom: 8, fontFamily: 'monospace' },
   objectiveValue: { color: 'white', fontSize: 16, fontWeight: '600', lineHeight: 24 },
-  listHeader: { color: '#3f3f46', fontSize: 12, letterSpacing: 3, marginBottom: 15, fontWeight: 'bold', fontFamily: 'monospace' },
+  showAllButton: { paddingVertical: 16, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: '#3f3f46', marginTop: 6 },
+  showAllText: { color: '#d4d4d8', fontSize: 12, fontWeight: 'bold', letterSpacing: 1, fontFamily: 'monospace' },
+  listHeader: { color: '#a1a1aa', fontSize: 12, letterSpacing: 3, marginBottom: 15, fontWeight: 'bold', fontFamily: 'monospace' },
   exerciseRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#111113', padding: 16, borderRadius: 12, marginBottom: 10, borderWidth: 1, borderColor: '#18181b' },
   exerciseInfo: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  exerciseNumber: { color: '#3f3f46', fontSize: 18, fontWeight: 'bold', marginRight: 15, width: 25 },
+  exerciseNumber: { color: '#71717a', fontSize: 18, fontWeight: 'bold', marginRight: 15, width: 25 },
   exerciseName: { color: 'white', fontSize: 16, fontWeight: 'bold' },
   exerciseTag: { fontSize: 10, fontWeight: 'bold', marginTop: 2, fontFamily: 'monospace' },
   attributeIcon: { marginLeft: 10 },

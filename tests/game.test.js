@@ -220,6 +220,28 @@ test('records and set input', () => {
   for (const bad of ['', ' ', 'abc', '-1', '101', '1.2.3']) assert.ok(Number.isNaN(game.parseInRange(bad, 0, 100)), bad);
 });
 
+test('the same exercise under two muscles counts once', () => {
+  const once = game.completeExercise(player(), exercise('bk_7'), quest('pull_day_beta'), SETS, TODAY);
+  assert.equal(game.completeExercise(once, exercise('bi_20'), quest('bicep_initiative'), SETS, TODAY), once);
+  assert.deepEqual(game.getBestSet(once, 'bi_20'), { weight: 60, reps: 8 });
+  for (const q of QUESTS) {
+    const names = game.getQuestPool(player(), q).map((e) => e.name);
+    assert.equal(new Set(names).size, names.length, q.id);
+  }
+  assert.ok(!game.getQuestPool(once, quest('pull_day_beta')).some((e) => e.name === 'Chin-Ups'));
+  const started = game.saveSets(player(), 'bi_20', SETS.slice(0, 1));
+  assert.equal(game.getQuestPool(started, quest('pull_day_beta'))[0].id, 'bi_20');
+});
+
+test('deleting a log entry removes its record and volume but keeps the XP', () => {
+  const p = game.completeExercise(player(), exercise('ch_1'), quest('chest_vanguard'), SETS, TODAY);
+  const after = game.deleteEntry(p, p.history[0]);
+  assert.deepEqual([after.history, after.lifetimeVolume, after.totalXp, after.currentStreak], [[], 0, p.totalXp, 1]);
+  assert.equal(game.getBestSet(after, 'ch_1'), null);
+  assert.equal(game.completeExercise(after, exercise('ch_1'), quest('chest_vanguard'), SETS, TODAY), after);
+  assert.equal(game.deleteEntry(after, p.history[0]), after);
+});
+
 test('every exercise has its own GIF and at least one main muscle', () => {
   assert.deepEqual(Object.keys(EXERCISE_MEDIA).sort(), EXERCISES.map((e) => e.id).sort());
   for (const [id, media] of Object.entries(EXERCISE_MEDIA)) {

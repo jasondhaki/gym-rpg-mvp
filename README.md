@@ -1,17 +1,17 @@
 # Gym Levelling
 
-A mobile app that turns gym workouts into a role-playing game. Pick a quest, log your sets, earn XP and level up.
+A personal fitness app that keeps gym training fun. Pick a quest, log your sets, earn XP and level up.
 
 ## Features
 
 - **Character setup:** enter your details and choose an archetype: Aesthetic, Juggernaut or Athlete. Edit them any time from the character sheet
 - **10 quests**, from Push Day Alpha to Core Stability, matched to your archetype
-- **140 exercises**, each with step-by-step instructions
-- **Set logging:** record weight and reps for each set, filled in from last time, with personal records and a training log
+- **140 exercises**, each with an animated demo, the muscles it works and step-by-step instructions
+- **Set logging:** record weight and reps for each set, filled in from last time, with personal records and a training log. Delete a log entry if you mistyped it
 - **Strength and Endurance stats** that grow with the exercises you complete
 - **XP boosts that change daily**, steering you through a push, pull, legs rotation and away from muscles you just trained. A quest keeps its boost once you start it, and each exercise earns XP once a day
 - **Daily streaks**, with three Rest Shields a week to log planned rest days
-- **Ranks and badges**, from Rookie Lifter to Apex Titan
+- **Levels and medals** for the work you put in
 - **Works offline:** progress is saved on the phone, including half-finished workouts from the same day. There is no cloud backup, so uninstalling the app deletes it
 
 ## Tech stack

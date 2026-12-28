@@ -46,13 +46,14 @@ export default function QuestBoardScreen() {
                 style={[styles.card, isCleared && styles.ghostCard]}
                 activeOpacity={0.7}
                 onPress={() => router.push(`/workout/${quest.id}`)}
-                disabled={isCleared}
+                accessibilityRole="button"
               >
                 {isCleared ? (
                   <View style={styles.clearedContent}>
                     <Ionicons name="checkmark-done" size={32} color="#71717a" />
                     <Text style={styles.clearedName} numberOfLines={2}>{quest.title}</Text>
                     <Text style={styles.ghostText}>CLEARED</Text>
+                    <Text style={styles.questProgress}>TAP TO LOG MORE</Text>
                   </View>
                 ) : (
                   <>

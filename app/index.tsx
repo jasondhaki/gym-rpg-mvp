@@ -20,7 +20,7 @@ export default function TitleScreen() {
         
         {/* TOP SECTION: Clustered for that "Console Game" look */}
         <View style={styles.topSection}>
-          <Text style={styles.appName}>GYM LEVELLING</Text>
+          <Text style={styles.appName} numberOfLines={1} adjustsFontSizeToFit>GYM LEVELLING</Text>
           <Text style={styles.devCredit}>Developed By: Jason Dhaki</Text>
         </View>
 

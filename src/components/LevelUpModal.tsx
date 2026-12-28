@@ -69,7 +69,7 @@ export default function LevelUpModal({ isVisible, newLevel, levelsGained, onClos
           
           <Ionicons name="flash" size={60} color="#10b981" style={styles.iconGlow} />
           
-          <Text style={styles.levelUpTitle}>LEVEL UP!</Text>
+          <Text style={styles.levelUpTitle} numberOfLines={1} adjustsFontSizeToFit>LEVEL UP!</Text>
           
           <Text style={styles.description}>You have breached the next threshold.</Text>
           
@@ -81,7 +81,7 @@ export default function LevelUpModal({ isVisible, newLevel, levelsGained, onClos
 
           {/* Accept Button */}
           <TouchableOpacity style={styles.button} onPress={onClose}>
-            <Text style={styles.buttonText}>CONTINUE QUEST</Text>
+            <Text style={styles.buttonText}>CONTINUE</Text>
           </TouchableOpacity>
         </Animated.View>
       </View>
@@ -94,7 +94,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 22,
   },
   modalBackdrop: {
     position: 'absolute',

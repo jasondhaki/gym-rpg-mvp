@@ -40,6 +40,7 @@ export default function OnboardingScreen() {
   const [height, setHeight] = useState('');
   const [selectedArchetype, setSelectedArchetype] = useState<Archetype | null>(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [saveFailed, setSaveFailed] = useState(false);
 
   // Opened from the Hub, this doubles as the profile editor
@@ -54,7 +55,8 @@ export default function OnboardingScreen() {
         setSelectedArchetype(player.targetArchetype);
         setIsEditing(true);
       })
-      .catch(() => setSaveFailed(true));
+      .catch(() => setSaveFailed(true))
+      .finally(() => setIsLoading(false));
   }, []);
 
   const parsedAge = Math.floor(parseInRange(age, 10, 100));
@@ -90,6 +92,9 @@ export default function OnboardingScreen() {
     if (isEditing && router.canGoBack()) router.back();
     else router.replace('/(tabs)');
   };
+
+  // Otherwise the new-player form flashes up before a saved profile fills it
+  if (isLoading) return <View style={styles.container} />;
 
   return (
     <SafeAreaView style={styles.container}>

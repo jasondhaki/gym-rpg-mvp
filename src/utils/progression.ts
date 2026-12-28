@@ -62,7 +62,15 @@ export const activateShield = (player: PlayerData, today: string): PlayerData =>
 
 // --- QUESTS ---
 
-export const getDoneToday = (player: PlayerData): string[] => Object.values(player.completedToday).flat();
+// Chin-Ups and Face Pulls are each listed under two muscles with different ids.
+// Matching by name keeps them one exercise for XP, records and the quest list.
+const sameExerciseIds = (id: string): string[] => {
+  const name = EXERCISES.find((ex) => ex.id === id)?.name;
+  return name ? EXERCISES.filter((ex) => ex.name === name).map((ex) => ex.id) : [id];
+};
+
+export const getDoneToday = (player: PlayerData): string[] =>
+  Object.values(player.completedToday).flat().flatMap(sameExerciseIds);
 
 // Locked in at a quest's first exercise. Otherwise that exercise marks its muscle
 // as trained today and cuts the boost for the rest of the same quest.
@@ -78,10 +86,20 @@ const shuffle = <T,>(items: T[]): T[] => {
   return result;
 };
 
+// Everything left to do for a quest today, half-finished exercises first.
+export const getQuestPool = (player: PlayerData, quest: Quest): Exercise[] => {
+  const done = getDoneToday(player);
+  const isStarted = (ex: Exercise) => (player.activeSession[ex.id] ? 1 : 0);
+  const names = new Set<string>();
+  return EXERCISES
+    .filter((ex) => quest.targetMuscles.includes(ex.muscleGroup) && !done.includes(ex.id))
+    .sort((a, b) => isStarted(b) - isStarted(a))
+    .filter((ex) => !names.has(ex.name) && names.add(ex.name));
+};
+
 // Half-finished exercises first, then a random mix that covers every target muscle.
 export const pickExercises = (player: PlayerData, quest: Quest): Exercise[] => {
-  const done = getDoneToday(player);
-  const pool = EXERCISES.filter((ex) => quest.targetMuscles.includes(ex.muscleGroup) && !done.includes(ex.id));
+  const pool = getQuestPool(player, quest);
   const started = pool.filter((ex) => player.activeSession[ex.id]);
   const decks = quest.targetMuscles.map((muscle) =>
     shuffle(pool.filter((ex) => ex.muscleGroup === muscle && !started.includes(ex)))
@@ -94,8 +112,13 @@ export const pickExercises = (player: PlayerData, quest: Quest): Exercise[] => {
 
 export const isTimedHold = (exercise: Exercise): boolean => /plank|hold/i.test(exercise.name);
 
+const getEntries = (player: PlayerData, exerciseId: string): HistoryEntry[] => {
+  const ids = sameExerciseIds(exerciseId);
+  return player.history.filter((entry) => ids.includes(entry.exerciseId));
+};
+
 export const getLastEntry = (player: PlayerData, exerciseId: string): HistoryEntry | undefined =>
-  player.history.filter((entry) => entry.exerciseId === exerciseId && entry.sets.length > 0).pop();
+  getEntries(player, exerciseId).filter((entry) => entry.sets.length > 0).pop();
 
 const beats = (a: SetEntry, b: SetEntry) => a.weight > b.weight || (a.weight === b.weight && a.reps > b.reps);
 
@@ -103,7 +126,7 @@ const pickBest = (sets: SetEntry[]): SetEntry | null =>
   sets.reduce<SetEntry | null>((best, set) => (set.reps > 0 && (!best || beats(set, best)) ? set : best), null);
 
 export const getBestSet = (player: PlayerData, exerciseId: string): SetEntry | null =>
-  pickBest(player.history.filter((entry) => entry.exerciseId === exerciseId).flatMap((entry) => entry.sets));
+  pickBest(getEntries(player, exerciseId).flatMap((entry) => entry.sets));
 
 export const formatSet = (set: SetEntry, timed: boolean): string =>
   `${set.weight > 0 ? `${set.weight}kg` : 'BW'} × ${set.reps}${timed ? 's' : ''}`;
@@ -118,6 +141,22 @@ export const saveSets = (player: PlayerData, exerciseId: string, sets: SetEntry[
 export const parseInRange = (text: string, min: number, max: number): number => {
   const value = text.trim() === '' ? NaN : Number(text.trim().replace(',', '.'));
   return value >= min && value <= max ? value : NaN;
+};
+
+const getVolume = (exercise: Exercise | undefined, sets: SetEntry[]): number =>
+  !exercise || isTimedHold(exercise) ? 0 : sets.reduce((sum, set) => sum + set.weight * set.reps, 0);
+
+// Lets a mistyped weight be removed, so it can't stay a personal best forever.
+// XP and streaks never depend on the weights, so they are kept.
+export const deleteEntry = (player: PlayerData, { date, exerciseId }: HistoryEntry): PlayerData => {
+  const index = player.history.findIndex((entry) => entry.date === date && entry.exerciseId === exerciseId);
+  if (index === -1) return player;
+  const volume = getVolume(EXERCISES.find((ex) => ex.id === exerciseId), player.history[index].sets);
+  return {
+    ...player,
+    lifetimeVolume: Math.max(0, Math.round(player.lifetimeVolume - volume)),
+    history: player.history.filter((_, i) => i !== index),
+  };
 };
 
 // --- REWARDS ---
@@ -158,7 +197,6 @@ export const completeExercise = (
     }
   }
 
-  const volume = isTimedHold(exercise) ? 0 : sets.reduce((sum, set) => sum + set.weight * set.reps, 0);
   // Training on a shielded day makes the shield unnecessary, so hand it back.
   const isShieldRefunded = player.restDaysUsed.includes(today);
 
@@ -170,7 +208,7 @@ export const completeExercise = (
     end: Number(end.toFixed(1)),
     currentStreak,
     lastWorkoutDate: isDayCounted ? last : today,
-    lifetimeVolume: Math.round(player.lifetimeVolume + volume),
+    lifetimeVolume: Math.round(player.lifetimeVolume + getVolume(exercise, sets)),
     exercisesCompleted: player.exercisesCompleted + 1,
     completedToday: { ...player.completedToday, [quest.id]: [...questLog, exercise.id] },
     questBoosts: { ...player.questBoosts, [quest.id]: boost },

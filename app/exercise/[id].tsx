@@ -5,6 +5,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 import NotFound from '../../src/components/NotFound';
 import SaveErrorScreen from '../../src/components/SaveErrorScreen';
@@ -81,6 +82,8 @@ function ExerciseSession({ exercise, quest, player }: { exercise: Exercise; ques
       ])
     );
     glow.start();
+    // A sleeping phone pauses the countdown, so the buzz at the end would never come
+    activateKeepAwakeAsync('rest').catch(() => {});
     const interval = setInterval(() => {
       const secondsLeft = Math.ceil((restEndsAt - Date.now()) / 1000);
       setTimeLeft(Math.max(0, secondsLeft));
@@ -91,6 +94,7 @@ function ExerciseSession({ exercise, quest, player }: { exercise: Exercise; ques
     }, 250);
     return () => {
       clearInterval(interval);
+      deactivateKeepAwake('rest').catch(() => {});
       glow.stop();
     };
   }, [restEndsAt, timerGlow]);
@@ -142,6 +146,7 @@ function ExerciseSession({ exercise, quest, player }: { exercise: Exercise; ques
         return completeExercise(save, exercise, quest, sets, toDateKey());
       });
       setSaveFailed(false);
+      setRestEndsAt(null);
       setReward(getReward(before, after, exercise.id));
       buzz.success();
     } catch {
@@ -357,11 +362,9 @@ function ExerciseSession({ exercise, quest, player }: { exercise: Exercise; ques
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#09090b' },
-  loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  loadingText: { color: '#71717a', fontSize: 10, letterSpacing: 4, fontFamily: 'monospace' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 15, paddingVertical: 10 },
   headerTitle: { color: '#71717a', fontSize: 10, letterSpacing: 4, fontFamily: 'monospace', textAlign: 'center' },
-  headerSubtitle: { color: '#3f3f46', fontSize: 8, letterSpacing: 1, fontFamily: 'monospace', textAlign: 'center' },
+  headerSubtitle: { color: '#a1a1aa', fontSize: 9, letterSpacing: 1, fontFamily: 'monospace', textAlign: 'center' },
   scrollContent: { paddingBottom: 30 },
   imageBox: { width: '86%', aspectRatio: 1, alignSelf: 'center', backgroundColor: '#111113', borderRadius: 24, padding: 6, marginVertical: 14, borderWidth: 1, borderColor: '#18181b' },
   image: { width: '100%', height: '100%', borderRadius: 18 },
