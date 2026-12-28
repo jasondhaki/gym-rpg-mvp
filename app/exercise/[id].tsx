@@ -58,6 +58,7 @@ function ExerciseSession({ exercise, quest, player }: { exercise: Exercise; ques
   const [saveFailed, setSaveFailed] = useState(false);
   const isSyncing = useRef(false);
   const lastPressAt = useRef(0);
+  const scrollRef = useRef<ScrollView>(null);
 
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
   const [timeLeft, setTimeLeft] = useState(0);
@@ -148,6 +149,7 @@ function ExerciseSession({ exercise, quest, player }: { exercise: Exercise; ques
       setSaveFailed(false);
       setRestEndsAt(null);
       setReward(getReward(before, after, exercise.id));
+      scrollRef.current?.scrollTo({ y: 0 }); // The reward shows at the top
       buzz.success();
     } catch {
       setSaveFailed(true);
@@ -179,7 +181,17 @@ function ExerciseSession({ exercise, quest, player }: { exercise: Exercise; ques
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        {reward && (
+          <View style={[styles.rewardBox, { borderColor: quest.color }]} accessibilityLiveRegion="polite">
+            <Text style={[styles.rewardXp, { color: quest.color }]}>+{reward.xp} XP</Text>
+            {reward.levelsGained > 0 && <Text style={styles.rewardLine}>LEVEL UP</Text>}
+            {reward.personalBest && <Text style={styles.rewardLine}>NEW RECORD: {formatSet(reward.personalBest, timed)}</Text>}
+            {BADGES.filter((badge) => reward.newBadges.includes(badge.id)).map((badge) => (
+              <Text key={badge.id} style={styles.rewardLine}>MEDAL UNLOCKED: {badge.name}</Text>
+            ))}
+          </View>
+        )}
         <View style={styles.imageBox}>
           <Image source={media.gif} style={styles.image} resizeMode="contain" accessibilityLabel={`${exercise.name} demonstration`} />
           <View style={[styles.cornerTopLeft, { borderColor: quest.color }]} />
@@ -297,17 +309,6 @@ function ExerciseSession({ exercise, quest, player }: { exercise: Exercise; ques
             <Text style={styles.previousText}>Already logged today. It can earn XP again tomorrow.</Text>
           )}
 
-          {reward && (
-            <View style={[styles.rewardBox, { borderColor: quest.color }]} accessibilityLiveRegion="polite">
-              <Text style={[styles.rewardXp, { color: quest.color }]}>+{reward.xp} XP</Text>
-              {reward.levelsGained > 0 && <Text style={styles.rewardLine}>LEVEL UP</Text>}
-              {reward.personalBest && <Text style={styles.rewardLine}>NEW RECORD: {formatSet(reward.personalBest, timed)}</Text>}
-              {BADGES.filter((badge) => reward.newBadges.includes(badge.id)).map((badge) => (
-                <Text key={badge.id} style={styles.rewardLine}>MEDAL UNLOCKED: {badge.name}</Text>
-              ))}
-            </View>
-          )}
-
           {!reward && !isDoneToday && <View style={styles.timerSection}>
             <View style={styles.sectionHeaderRow}>
               <Ionicons name="hourglass-outline" size={16} color="#71717a" />
@@ -394,7 +395,7 @@ const styles = StyleSheet.create({
   input: { color: 'white', fontSize: 20, fontWeight: 'bold', paddingVertical: 6, minWidth: 0 },
   previousText: { color: '#a1a1aa', fontSize: 12, lineHeight: 18, fontFamily: 'monospace', marginTop: 12 },
   errorText: { color: '#f87171', fontSize: 12, marginTop: 10 },
-  rewardBox: { borderWidth: 1, borderRadius: 16, backgroundColor: '#111113', padding: 20, alignItems: 'center', gap: 6, marginBottom: 25 },
+  rewardBox: { borderWidth: 1, borderRadius: 16, backgroundColor: '#111113', padding: 20, alignItems: 'center', gap: 6, marginHorizontal: 25, marginTop: 14 },
   rewardXp: { fontSize: 32, fontFamily: 'CyberpunkFont' },
   rewardLine: { color: 'white', fontSize: 13, fontWeight: 'bold', textAlign: 'center' },
   timerSection: { marginBottom: 25, backgroundColor: '#111113', padding: 15, borderRadius: 12, borderWidth: 1, borderColor: '#18181b' },

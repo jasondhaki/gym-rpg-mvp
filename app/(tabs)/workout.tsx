@@ -42,7 +42,7 @@ export default function QuestBoardScreen() {
 
             return (
               <TouchableOpacity 
-                key={quest.id} 
+                key={`${quest.id}-${isCleared}`} // Android won't redraw a changed border style on a reused view
                 style={[styles.card, isCleared && styles.ghostCard]}
                 activeOpacity={0.7}
                 onPress={() => router.push(`/workout/${quest.id}`)}

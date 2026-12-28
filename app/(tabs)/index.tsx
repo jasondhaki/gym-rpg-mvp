@@ -177,7 +177,8 @@ export default function HubScreen() {
             {BADGES.map((badge) => {
               const isUnlocked = player.unlockedBadges?.includes(badge.id);
               return (
-                <View key={badge.id} style={[styles.badgeContainer, !isUnlocked && styles.badgeLocked]}>
+                // Keyed on the state too: Android keeps the old dashed border on a reused view
+                <View key={`${badge.id}-${isUnlocked}`} style={[styles.badgeContainer, !isUnlocked && styles.badgeLocked]}>
                   <View style={[styles.badgeIconWrapper, isUnlocked ? { backgroundColor: badge.color + '20', borderColor: badge.color } : styles.badgeIconLocked]}>
                     <Ionicons name={badge.icon as any} size={32} color={isUnlocked ? badge.color : '#3f3f46'} />
                   </View>

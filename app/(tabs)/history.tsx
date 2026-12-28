@@ -1,5 +1,5 @@
-import React from 'react';
-import { Alert, SectionList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useState } from 'react';
+import { Modal, SectionList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import SaveErrorScreen from '../../src/components/SaveErrorScreen';
@@ -22,32 +22,31 @@ const groupByDay = (history: HistoryEntry[]) => {
 
 export default function HistoryScreen() {
   const { player, today, failed, reload } = usePlayer();
+  const [toDelete, setToDelete] = useState<HistoryEntry | null>(null); // Kept while the dialog fades out
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   if (failed) return <SaveErrorScreen onRetry={reload} />;
   if (!player) return <View style={styles.container} />;
 
-  const confirmDelete = (entry: HistoryEntry, name: string) =>
-    Alert.alert(`Delete ${name}?`, 'Its sets and any record they set are removed. You keep the XP.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await updateGame((save) => deleteEntry(save, entry));
-          } catch (e) {
-            console.error('Could not delete the log entry.', e);
-            buzz.error();
-          }
-          await reload();
-        },
-      },
-    ]);
+  const closeDialog = () => setIsDialogOpen(false);
+  const handleDelete = async () => {
+    if (!toDelete || !isDialogOpen) return;
+    closeDialog();
+    try {
+      await updateGame((save) => deleteEntry(save, toDelete));
+      buzz.medium();
+    } catch (e) {
+      console.error('Could not delete the log entry.', e);
+      buzz.error();
+    }
+    await reload();
+  };
 
   const dayLabel = (date: string) =>
     date === today ? 'TODAY' : date === addDays(today, -1) ? 'YESTERDAY' : date;
 
   return (
+    <>
     <SectionList
       style={styles.container}
       contentContainerStyle={styles.content}
@@ -76,7 +75,7 @@ export default function HistoryScreen() {
           <View style={[styles.card, { borderLeftColor: quest?.color ?? '#10b981' }]}>
             <View style={styles.nameRow}>
               <Text style={styles.name}>{name}</Text>
-              <TouchableOpacity onPress={() => confirmDelete(item, name)} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Delete ${name}`}>
+              <TouchableOpacity onPress={() => { setToDelete(item); setIsDialogOpen(true); }} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Delete ${name}`}>
                 <Ionicons name="trash-outline" size={18} color="#71717a" />
               </TouchableOpacity>
             </View>
@@ -88,6 +87,27 @@ export default function HistoryScreen() {
         );
       }}
     />
+    <Modal visible={isDialogOpen} transparent statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={closeDialog}>
+      <View style={styles.dialogOverlay}>
+        <View style={styles.dialog} accessibilityViewIsModal>
+          <View style={styles.dialogIcon}>
+            <Ionicons name="trash" size={26} color="#ef4444" />
+          </View>
+          <Text style={styles.dialogTitle}>DELETE ENTRY?</Text>
+          <Text style={styles.dialogName}>{EXERCISES.find((ex) => ex.id === toDelete?.exerciseId)?.name ?? 'Unknown exercise'}</Text>
+          <Text style={styles.dialogBody}>Its sets and any record they set are removed. You keep the XP.</Text>
+          <View style={styles.dialogButtons}>
+            <TouchableOpacity style={styles.dialogButton} onPress={closeDialog} accessibilityRole="button">
+              <Text style={styles.dialogButtonText}>CANCEL</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.dialogButton, styles.dialogDelete]} onPress={handleDelete} accessibilityRole="button">
+              <Text style={[styles.dialogButtonText, { color: '#ef4444' }]}>DELETE</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+    </>
   );
 }
 
@@ -104,5 +124,15 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   name: { flex: 1, color: 'white', fontSize: 16, fontWeight: 'bold' },
   quest: { color: '#a1a1aa', fontSize: 11, marginTop: 2 },
+  dialogOverlay: { flex: 1, backgroundColor: 'rgba(9, 9, 11, 0.9)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  dialog: { width: '100%', maxWidth: 400, backgroundColor: '#18181b', borderRadius: 24, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: '#27272a' },
+  dialogIcon: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(239, 68, 68, 0.1)', borderWidth: 1, borderColor: '#ef4444', marginBottom: 16 },
+  dialogTitle: { color: 'white', fontSize: 22, fontFamily: 'CyberpunkFont', letterSpacing: 1, textAlign: 'center' },
+  dialogName: { color: '#d4d4d8', fontSize: 16, fontWeight: 'bold', textAlign: 'center', marginTop: 10 },
+  dialogBody: { color: '#a1a1aa', fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 6, marginBottom: 24 },
+  dialogButtons: { alignSelf: 'stretch', flexDirection: 'row', gap: 12 },
+  dialogButton: { flex: 1, paddingVertical: 15, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: '#3f3f46' },
+  dialogDelete: { backgroundColor: 'rgba(239, 68, 68, 0.1)', borderColor: '#ef4444' },
+  dialogButtonText: { color: '#d4d4d8', fontSize: 14, fontWeight: 'bold', letterSpacing: 2, fontFamily: 'monospace' },
   sets: { color: '#d4d4d8', fontSize: 12, fontFamily: 'SpaceMono', marginTop: 8 },
 });
