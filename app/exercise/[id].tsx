@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import NotFound from '../../src/components/NotFound';
 import SaveErrorScreen from '../../src/components/SaveErrorScreen';
 import { QUESTS, EXERCISES, BADGES, Exercise, Quest } from '../../src/data/codex';
+import { EXERCISE_MEDIA } from '../../src/data/exerciseMedia';
 import { usePlayer } from '../../src/hooks/usePlayer';
 import { toDateKey } from '../../src/utils/dates';
 import { buzz } from '../../src/utils/haptics';
@@ -38,6 +39,7 @@ export default function ExerciseDetailScreen() {
 function ExerciseSession({ exercise, quest, player }: { exercise: Exercise; quest: Quest; player: PlayerData }) {
   const router = useRouter();
   const timed = isTimedHold(exercise);
+  const media = EXERCISE_MEDIA[exercise.id];
   const lastEntry = getLastEntry(player, exercise.id);
   const bestSet = getBestSet(player, exercise.id);
 
@@ -174,7 +176,7 @@ function ExerciseSession({ exercise, quest, player }: { exercise: Exercise; ques
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.imageBox}>
-          <Image source={exercise.imagePath} style={styles.image} resizeMode="contain" />
+          <Image source={media.gif} style={styles.image} resizeMode="contain" accessibilityLabel={`${exercise.name} demonstration`} />
           <View style={[styles.cornerTopLeft, { borderColor: quest.color }]} />
           <View style={[styles.cornerBottomRight, { borderColor: quest.color }]} />
         </View>
@@ -197,6 +199,21 @@ function ExerciseSession({ exercise, quest, player }: { exercise: Exercise; ques
             ]}>
               TRAINS {exercise.attributeFocus === 'STR' ? 'STRENGTH' : 'ENDURANCE'}
             </Text>
+          </View>
+
+          <View style={styles.muscleBox}>
+            <View style={styles.muscleRow}>
+              <View style={[styles.muscleDot, { backgroundColor: '#10b981' }]} />
+              <Text style={styles.muscleLabel}>MAIN</Text>
+              <Text style={styles.muscleText}>{media.main.join(', ')}</Text>
+            </View>
+            {media.help.length > 0 && (
+              <View style={styles.muscleRow}>
+                <View style={[styles.muscleDot, { backgroundColor: '#17694f' }]} />
+                <Text style={styles.muscleLabel}>ALSO WORKS</Text>
+                <Text style={styles.muscleText}>{media.help.join(', ')}</Text>
+              </View>
+            )}
           </View>
 
           <View style={styles.setTrackerContainer}>
@@ -346,8 +363,8 @@ const styles = StyleSheet.create({
   headerTitle: { color: '#71717a', fontSize: 10, letterSpacing: 4, fontFamily: 'monospace', textAlign: 'center' },
   headerSubtitle: { color: '#3f3f46', fontSize: 8, letterSpacing: 1, fontFamily: 'monospace', textAlign: 'center' },
   scrollContent: { paddingBottom: 30 },
-  imageBox: { width: '60%', aspectRatio: 1, alignSelf: 'center', backgroundColor: '#111113', borderRadius: 24, padding: 30, marginVertical: 20, borderWidth: 1, borderColor: '#18181b' },
-  image: { width: '100%', height: '100%' },
+  imageBox: { width: '86%', aspectRatio: 1, alignSelf: 'center', backgroundColor: '#111113', borderRadius: 24, padding: 6, marginVertical: 14, borderWidth: 1, borderColor: '#18181b' },
+  image: { width: '100%', height: '100%', borderRadius: 18 },
   cornerTopLeft: { position: 'absolute', top: -1, left: -1, width: 20, height: 20, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 24 },
   cornerBottomRight: { position: 'absolute', bottom: -1, right: -1, width: 20, height: 20, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 24 },
   infoSection: { paddingHorizontal: 25 },
@@ -356,6 +373,11 @@ const styles = StyleSheet.create({
   attributeBadgeStr: { backgroundColor: 'rgba(239, 68, 68, 0.1)', borderColor: '#ef4444' },
   attributeBadgeEnd: { backgroundColor: 'rgba(59, 130, 246, 0.1)', borderColor: '#3b82f6' },
   attributeBadgeText: { fontSize: 10, fontWeight: 'bold', letterSpacing: 1, fontFamily: 'monospace' },
+  muscleBox: { gap: 8, marginBottom: 22 },
+  muscleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  muscleDot: { width: 10, height: 10, borderRadius: 5 },
+  muscleLabel: { color: '#a1a1aa', fontSize: 11, letterSpacing: 1, fontFamily: 'monospace', width: 84 },
+  muscleText: { color: 'white', fontSize: 14, fontWeight: 'bold', flex: 1 },
   setTrackerContainer: { marginBottom: 25 },
   setCountText: { color: 'white', fontSize: 12, fontWeight: 'bold', fontFamily: 'monospace', marginLeft: 'auto' },
   progressBarTrack: { height: 8, backgroundColor: '#18181b', borderRadius: 4, marginTop: 10, borderWidth: 1, borderColor: '#27272a', overflow: 'hidden' },

@@ -12,7 +12,6 @@ export interface Exercise {
   instructions: string[];
   // Which Combat Attribute completing this specific exercise trains
   attributeFocus: 'STR' | 'END';
-  imagePath: any;
 }
 
 export interface Quest {
@@ -57,7 +56,6 @@ export const EXERCISES: Exercise[] = [
       'Press the bar back up until your arms are extended, exhaling on the way up'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_2', 
@@ -71,7 +69,6 @@ export const EXERCISES: Exercise[] = [
       'Drive the weight upward until your arms are straight'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_3', 
@@ -85,7 +82,6 @@ export const EXERCISES: Exercise[] = [
       'Press the bar back to the starting position while focusing on the lower chest squeeze'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_4', 
@@ -99,7 +95,6 @@ export const EXERCISES: Exercise[] = [
       'Forcefully press the bar up using your triceps and inner chest'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_5', 
@@ -113,7 +108,6 @@ export const EXERCISES: Exercise[] = [
       'Press the bar back up to full extension'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_6', 
@@ -127,7 +121,6 @@ export const EXERCISES: Exercise[] = [
       'Press them back up toward the center, squeezing your pecs at the top'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_7', 
@@ -141,7 +134,6 @@ export const EXERCISES: Exercise[] = [
       'Press the weights up and together over your face'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_8', 
@@ -155,7 +147,6 @@ export const EXERCISES: Exercise[] = [
       'Lower them back down to your chest in a slow, controlled arc'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_9', 
@@ -169,7 +160,6 @@ export const EXERCISES: Exercise[] = [
       'Reverse the motion to bring the weights back together as if hugging a tree'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_10', 
@@ -183,7 +173,6 @@ export const EXERCISES: Exercise[] = [
       'Squeeze your chest to pull the weights back to the starting point'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_11', 
@@ -197,7 +186,6 @@ export const EXERCISES: Exercise[] = [
       'Pull the weight back up to chest level using your chest and serratus'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_12', 
@@ -211,7 +199,6 @@ export const EXERCISES: Exercise[] = [
       'Cross your hands slightly at the bottom and squeeze your inner pecs'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_13', 
@@ -225,7 +212,6 @@ export const EXERCISES: Exercise[] = [
       'Lower back to the start with control to maintain tension on the upper chest'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_14', 
@@ -239,7 +225,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly return to the starting position without letting the weights crash'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_15', 
@@ -253,7 +238,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly return to the start until you feel a comfortable stretch'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_16', 
@@ -267,7 +251,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the weight back toward your chest without letting it rest'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_17', 
@@ -281,7 +264,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly lower the handles back until you feel a stretch in the pecs'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_18', 
@@ -295,7 +277,6 @@ export const EXERCISES: Exercise[] = [
       'Push yourself back up to the starting position'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_19', 
@@ -309,7 +290,6 @@ export const EXERCISES: Exercise[] = [
       'Press back up until your arms are straight'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
   { 
     id: 'ch_20', 
@@ -323,7 +303,6 @@ export const EXERCISES: Exercise[] = [
       'Push back up, focusing on using your upper chest fibers'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/chest-day.png') 
   },
 
   // --- BACK (20) ---
@@ -339,7 +318,6 @@ export const EXERCISES: Exercise[] = [
       'Lower yourself slowly back to a dead hang to maintain control and tension'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_2', 
@@ -353,7 +331,6 @@ export const EXERCISES: Exercise[] = [
       'Squeeze your lats at the bottom before slowly returning the bar to the top'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_3', 
@@ -367,7 +344,6 @@ export const EXERCISES: Exercise[] = [
       'Squeeze your shoulder blades together and return to the starting position'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_4', 
@@ -381,7 +357,6 @@ export const EXERCISES: Exercise[] = [
       'Control the weight as it rises back up to the starting position'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_5', 
@@ -395,7 +370,6 @@ export const EXERCISES: Exercise[] = [
       'Exhale and squeeze your lats at the bottom before slowly raising the bar back up'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_6', 
@@ -409,7 +383,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly extend your arm back up to feel a deep stretch in the lat before switching'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_7', 
@@ -423,7 +396,6 @@ export const EXERCISES: Exercise[] = [
       'Lower yourself with control until your arms are fully extended'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_8', 
@@ -437,7 +409,6 @@ export const EXERCISES: Exercise[] = [
       'Squeeze your back at the top and lower the bar under control'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_9', 
@@ -451,7 +422,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the weight until you feel a stretch in your lat, then repeat'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_10', 
@@ -465,7 +435,6 @@ export const EXERCISES: Exercise[] = [
       'Return the handle slowly while avoiding leaning too far forward'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_11', 
@@ -479,7 +448,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the weight slowly until your arms are fully extended'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_12', 
@@ -493,7 +461,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the bar to the starting point, focusing on the stretch in the outer lat'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_13', 
@@ -507,7 +474,6 @@ export const EXERCISES: Exercise[] = [
       'Focus on the contraction in the mid-to-upper back without using momentum'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_14', 
@@ -521,7 +487,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the weights slowly to ensure maximum tension on the upper back'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_15', 
@@ -535,7 +500,6 @@ export const EXERCISES: Exercise[] = [
       'Lock out your hips at the top and lower the bar back down by hinging at the hips'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_16', 
@@ -549,7 +513,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the bar back onto the pins with a controlled descent'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_17', 
@@ -563,7 +526,6 @@ export const EXERCISES: Exercise[] = [
       'Drive your hips forward to return to an upright position'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_18', 
@@ -577,7 +539,6 @@ export const EXERCISES: Exercise[] = [
       'Squeeze your lower back and glutes at the top of the movement'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_19', 
@@ -591,7 +552,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly extend your arms back to the starting position without letting the weights touch'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/back-day.png') 
   },
   { 
     id: 'bk_20', 
@@ -605,7 +565,6 @@ export const EXERCISES: Exercise[] = [
       'Squeeze your rear delts and upper back before slowly releasing the tension'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/back-day.png') 
   },
 
   // --- LEGS (20) ---
@@ -621,7 +580,6 @@ export const EXERCISES: Exercise[] = [
       'Drive through your heels to return to a standing position, exhaling as you rise'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_2', 
@@ -635,7 +593,6 @@ export const EXERCISES: Exercise[] = [
       'Drive upward through the mid-foot, maintaining a proud chest throughout the lift'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_3', 
@@ -649,7 +606,6 @@ export const EXERCISES: Exercise[] = [
       'Push through the floor to stand back up, squeezing your glutes at the top'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_4', 
@@ -663,7 +619,6 @@ export const EXERCISES: Exercise[] = [
       'Press the weight back up forcefully without locking your knees at the top'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_5', 
@@ -677,7 +632,6 @@ export const EXERCISES: Exercise[] = [
       'Push the platform away using your entire foot, stopping just before your knees lock'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_6', 
@@ -691,7 +645,6 @@ export const EXERCISES: Exercise[] = [
       'Drive through your front heel to return to the starting position'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_7', 
@@ -705,7 +658,6 @@ export const EXERCISES: Exercise[] = [
       'Maintain a tight core and steady balance as you progress forward'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_8', 
@@ -719,7 +671,6 @@ export const EXERCISES: Exercise[] = [
       'Push off your back foot to return to the starting position and switch legs'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_9', 
@@ -733,7 +684,6 @@ export const EXERCISES: Exercise[] = [
       'Lower yourself back down slowly and with control to the starting position'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_10', 
@@ -747,7 +697,6 @@ export const EXERCISES: Exercise[] = [
       'Drive your hips forward to return to an upright position and squeeze your glutes'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_11', 
@@ -761,7 +710,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly lower the weight back to the starting position, maintaining tension on the hamstrings'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_12', 
@@ -775,7 +723,6 @@ export const EXERCISES: Exercise[] = [
       'Control the weight as you allow your legs to return to the extended position'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_13', 
@@ -789,7 +736,6 @@ export const EXERCISES: Exercise[] = [
       'Keep your core tight and avoid breaking at the hips during the ascent'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_14', 
@@ -803,7 +749,6 @@ export const EXERCISES: Exercise[] = [
       'Lower your hips back toward the floor with control and repeat'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_15', 
@@ -817,7 +762,6 @@ export const EXERCISES: Exercise[] = [
       'Allow the weight to fall back between your legs while hinging at the hips for the next rep'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_16', 
@@ -831,7 +775,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the weight slowly to the start, ensuring the plates don\'t crash together'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_17', 
@@ -845,7 +788,6 @@ export const EXERCISES: Exercise[] = [
       'Engage your quads to pull yourself back to an upright standing position'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_18', 
@@ -859,7 +801,6 @@ export const EXERCISES: Exercise[] = [
       'Squeeze the calves at the top before slowly lowering for the next rep'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_19', 
@@ -873,7 +814,6 @@ export const EXERCISES: Exercise[] = [
       'Lower back down under control to maximize the time under tension'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
   { 
     id: 'lg_20', 
@@ -887,7 +827,6 @@ export const EXERCISES: Exercise[] = [
       'Lower your heels slowly until you feel a complete stretch in the calf muscles'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/leg-day.png') 
   },
 
   // --- SHOULDERS (20) ---
@@ -903,7 +842,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the bar back to your chest with control, keeping your elbows slightly forward'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_2', 
@@ -917,7 +855,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly lower the dumbbells back to the starting position at ear level'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_3', 
@@ -931,7 +868,6 @@ export const EXERCISES: Exercise[] = [
       'Keep the movement fluid and avoid letting the weights drop too quickly'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_4', 
@@ -945,7 +881,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the bar slowly to your chest to catch the weight before the next rep'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_5', 
@@ -959,7 +894,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the handles slowly until you feel a stretch in your shoulders'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_6', 
@@ -973,7 +907,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the bar back to your shoulder with control'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_7', 
@@ -987,7 +920,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the weights slowly, stopping just before they touch your thighs'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_8', 
@@ -1001,7 +933,6 @@ export const EXERCISES: Exercise[] = [
       'Control the weight as the cable pulls your arm back across your body'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_9', 
@@ -1015,7 +946,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the weight slowly, utilizing the increased range of motion from the lean'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_10', 
@@ -1029,7 +959,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly return to the start position without letting the weight stack crash'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_11', 
@@ -1043,7 +972,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the bar slowly until your arms are fully extended'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_12', 
@@ -1057,7 +985,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the weights slowly back to your thighs'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_13', 
@@ -1071,7 +998,6 @@ export const EXERCISES: Exercise[] = [
       'Control the descent to ensure the front delts do all the work'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_14', 
@@ -1085,7 +1011,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly lower the bar back toward the pulley, keeping tension on the shoulders'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_15', 
@@ -1099,7 +1024,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the weights slowly, avoiding the urge to use momentum'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_16', 
@@ -1113,7 +1037,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly return to the start, feeling the stretch in your upper back'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_17', 
@@ -1127,7 +1050,6 @@ export const EXERCISES: Exercise[] = [
       'Return to the start position slowly to keep the rear delts under tension'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_18', 
@@ -1141,7 +1063,6 @@ export const EXERCISES: Exercise[] = [
       'Allow the cables to pull your arms back to the starting "X" position with control'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_19', 
@@ -1155,7 +1076,6 @@ export const EXERCISES: Exercise[] = [
       'Avoid rolling your shoulders; the movement should be strictly vertical'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
   { 
     id: 'sh_20', 
@@ -1169,7 +1089,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly lower the weights back to the starting position'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/shoulders-day.png') 
   },
 
   // --- BICEPS (20) ---
@@ -1185,7 +1104,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the bar slowly to the starting position, ensuring full arm extension'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_2', 
@@ -1199,7 +1117,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the weight with control, resisting the pull of gravity'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_3', 
@@ -1213,7 +1130,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the weight slowly to maintain tension on the lower bicep fibers'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_4', 
@@ -1227,7 +1143,6 @@ export const EXERCISES: Exercise[] = [
       'Lower back down under control to the starting position'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_5', 
@@ -1241,7 +1156,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly lower the bar back to a dead hang'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_6', 
@@ -1255,7 +1169,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly extend your arms back to the bottom'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_7', 
@@ -1269,7 +1182,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the bar with a controlled tempo'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_8', 
@@ -1283,7 +1195,6 @@ export const EXERCISES: Exercise[] = [
       'Repeat with the opposite arm, maintaining a stable core'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_9', 
@@ -1297,7 +1208,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the weights slowly to feel the tension in the forearms and outer biceps'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_10', 
@@ -1311,7 +1221,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the weights fully before starting the next contraction'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_11', 
@@ -1325,7 +1234,6 @@ export const EXERCISES: Exercise[] = [
       'Lower the weight completely and repeat for the desired reps'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_12', 
@@ -1339,7 +1247,6 @@ export const EXERCISES: Exercise[] = [
       'Rotate your wrists back to the starting position at the bottom'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_13', 
@@ -1353,7 +1260,6 @@ export const EXERCISES: Exercise[] = [
       'Lower back to the side and switch arms'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_14', 
@@ -1367,7 +1273,6 @@ export const EXERCISES: Exercise[] = [
       'Control the descent to maximize muscle fiber recruitment'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_15', 
@@ -1381,7 +1286,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly return to the start, resisting the pull of the machine'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_16', 
@@ -1395,7 +1299,6 @@ export const EXERCISES: Exercise[] = [
       'Extend your arms back out slowly to the starting position'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_17', 
@@ -1409,7 +1312,6 @@ export const EXERCISES: Exercise[] = [
       'Lower with control to maintain tension'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_18', 
@@ -1423,7 +1325,6 @@ export const EXERCISES: Exercise[] = [
       'Lower back to the stretched position with a slow tempo'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_19', 
@@ -1437,7 +1338,6 @@ export const EXERCISES: Exercise[] = [
       'Focus on the eccentric (lowering) phase for maximum growth'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
   { 
     id: 'bi_20', 
@@ -1451,7 +1351,6 @@ export const EXERCISES: Exercise[] = [
       'Lower yourself slowly back to a full hang'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/biceps-day.png') 
   },
 
   // --- TRICEPS (20) ---
@@ -1467,7 +1366,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly return the rope to chest height, keeping your upper arms stationary'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_2', 
@@ -1481,7 +1379,6 @@ export const EXERCISES: Exercise[] = [
       'Control the ascent, stopping when your forearms are just above parallel to the floor'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_3', 
@@ -1495,7 +1392,6 @@ export const EXERCISES: Exercise[] = [
       'Maintain a slight forward lean to allow for a full range of motion'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_4', 
@@ -1509,7 +1405,6 @@ export const EXERCISES: Exercise[] = [
       'Switch arms and repeat, ensuring equal intensity on both sides'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_5', 
@@ -1523,7 +1418,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly lower the rope back behind your head to feel a deep stretch in the long head'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_6', 
@@ -1537,7 +1431,6 @@ export const EXERCISES: Exercise[] = [
       'Pause and squeeze at the peak before slowly returning to the start'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_7', 
@@ -1551,7 +1444,6 @@ export const EXERCISES: Exercise[] = [
       'Return to the top slowly, maintaining tension throughout the arc'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_8', 
@@ -1565,7 +1457,6 @@ export const EXERCISES: Exercise[] = [
       'Extend your arms back to the starting position using only your triceps'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_9', 
@@ -1579,7 +1470,6 @@ export const EXERCISES: Exercise[] = [
       'Maintain a straight line from your head to your heels throughout the set'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_10', 
@@ -1593,7 +1483,6 @@ export const EXERCISES: Exercise[] = [
       'Ensure the bar path remains consistent to protect your wrists and elbows'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_11', 
@@ -1607,7 +1496,6 @@ export const EXERCISES: Exercise[] = [
       'Press the bar back up in a straight line, driving through your triceps'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_12', 
@@ -1621,7 +1509,6 @@ export const EXERCISES: Exercise[] = [
       'Extend your arms back to the overhead position, avoiding any arching of the back'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_13', 
@@ -1635,7 +1522,6 @@ export const EXERCISES: Exercise[] = [
       'Press the weight back to the ceiling until your arms are fully extended'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_14', 
@@ -1649,7 +1535,6 @@ export const EXERCISES: Exercise[] = [
       'Complete the reps and switch to the other arm'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_15', 
@@ -1663,7 +1548,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly lower the weight back to the starting position without moving your elbow'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_16', 
@@ -1677,7 +1561,6 @@ export const EXERCISES: Exercise[] = [
       'Press the weights back up using only your triceps, keeping the elbows out'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_17', 
@@ -1691,7 +1574,6 @@ export const EXERCISES: Exercise[] = [
       'Push yourself back up forcefully to the starting position'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_18', 
@@ -1705,7 +1587,6 @@ export const EXERCISES: Exercise[] = [
       'Press back up until your arms are straight, squeezing the triceps at the top'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_19', 
@@ -1719,7 +1600,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly allow the handles to return to the starting position'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
   { 
     id: 'tri_20', 
@@ -1733,7 +1613,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly return the handle behind your head, feeling the deep stretch in the long head'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/triceps-day.png') 
   },
 
   // --- ABS (20) ---
@@ -1749,7 +1628,6 @@ export const EXERCISES: Exercise[] = [
       'Exhale and squeeze your abs at the top before slowly lowering back down'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_2', 
@@ -1763,7 +1641,6 @@ export const EXERCISES: Exercise[] = [
       'Lower your legs slowly to the starting position without letting your body swing'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_3', 
@@ -1777,7 +1654,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly lower your feet back toward the floor without letting your lower back arch'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_4', 
@@ -1791,7 +1667,6 @@ export const EXERCISES: Exercise[] = [
       'Return to the starting position slowly, feeling the stretch in your abdominal wall'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_5', 
@@ -1805,7 +1680,6 @@ export const EXERCISES: Exercise[] = [
       'Lower yourself back down with control to keep constant tension on the core'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_6', 
@@ -1819,7 +1693,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly lower both your upper and lower body back to the floor'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_7', 
@@ -1833,7 +1706,6 @@ export const EXERCISES: Exercise[] = [
       'Pull the wheel back toward your knees by contracting your abdominals'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_8', 
@@ -1847,7 +1719,6 @@ export const EXERCISES: Exercise[] = [
       'Keep your core engaged and your neck neutral throughout the rotation'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_9', 
@@ -1861,7 +1732,6 @@ export const EXERCISES: Exercise[] = [
       'Maintain a "pedaling" motion while keeping your shoulder blades off the floor'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_10', 
@@ -1875,7 +1745,6 @@ export const EXERCISES: Exercise[] = [
       'Slowly return to the starting position and repeat before switching sides'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_11', 
@@ -1889,7 +1758,6 @@ export const EXERCISES: Exercise[] = [
       'Hold the position for the required time and then switch sides'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_12', 
@@ -1903,7 +1771,6 @@ export const EXERCISES: Exercise[] = [
       'Complete the reps for one side before switching the dumbbell to the other hand'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_13', 
@@ -1917,7 +1784,6 @@ export const EXERCISES: Exercise[] = [
       'Repeat the movement toward the left armpit'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_14', 
@@ -1931,7 +1797,6 @@ export const EXERCISES: Exercise[] = [
       'Breathe deeply while maintaining total body tension'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_15', 
@@ -1945,7 +1810,6 @@ export const EXERCISES: Exercise[] = [
       'Hold this position while ensuring your lower back never leaves the floor'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_16', 
@@ -1959,7 +1823,6 @@ export const EXERCISES: Exercise[] = [
       'Return to the start and repeat with the opposite arm and leg'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_17', 
@@ -1973,7 +1836,6 @@ export const EXERCISES: Exercise[] = [
       'Hold for a second, then return to the starting position and switch sides'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_18', 
@@ -1987,7 +1849,6 @@ export const EXERCISES: Exercise[] = [
       'Hold for a second with arms extended before bringing the handle back to your chest'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_19', 
@@ -2001,7 +1862,6 @@ export const EXERCISES: Exercise[] = [
       'Maintain a fast, rhythmic pace while keeping your core braced'
     ], 
     attributeFocus: 'END',
-    imagePath: require('../../assets/images/abs-day.png') 
   },
   { 
     id: 'ab_20', 
@@ -2015,7 +1875,6 @@ export const EXERCISES: Exercise[] = [
       'Stop just before your body touches the bench and lift back up to vertical'
     ], 
     attributeFocus: 'STR',
-    imagePath: require('../../assets/images/abs-day.png') 
   }
 ];
 

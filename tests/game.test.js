@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const Module = require('node:module');
 const ts = require('typescript');
 
-require.extensions['.png'] = (module) => { module.exports = 1; };
+require.extensions['.png'] = require.extensions['.gif'] = (module) => { module.exports = 1; };
 require.extensions['.ts'] = (module, file) => {
   const options = { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true };
   module._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: options }).outputText, file);
@@ -24,6 +24,7 @@ Module._load = (request, ...rest) =>
   request === '@react-native-async-storage/async-storage' ? { __esModule: true, default: fakeStorage } : load(request, ...rest);
 
 const { EXERCISES, QUESTS } = require('../src/data/codex.ts');
+const { EXERCISE_MEDIA } = require('../src/data/exerciseMedia.ts');
 const { addDays, daysBetween, mondayOf, toDateKey } = require('../src/utils/dates.ts');
 const { loadGame, normalizeSave, updateGame } = require('../src/utils/storage.ts');
 const { getMuscleFreshness } = require('../src/utils/xpBoost.ts');
@@ -217,4 +218,12 @@ test('records and set input', () => {
 
   assert.equal(game.parseInRange('72,5', 0, 100), 72.5);
   for (const bad of ['', ' ', 'abc', '-1', '101', '1.2.3']) assert.ok(Number.isNaN(game.parseInRange(bad, 0, 100)), bad);
+});
+
+test('every exercise has its own GIF and at least one main muscle', () => {
+  assert.deepEqual(Object.keys(EXERCISE_MEDIA).sort(), EXERCISES.map((e) => e.id).sort());
+  for (const [id, media] of Object.entries(EXERCISE_MEDIA)) {
+    assert.ok(media.main.length > 0, id);
+    assert.ok(!media.help.some((muscle) => media.main.includes(muscle)), id);
+  }
 });
