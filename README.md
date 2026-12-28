@@ -12,8 +12,13 @@ Pick a quest, follow the animated demo, log your sets and level up.
 ![React Native 0.81](https://img.shields.io/badge/React_Native-0.81-61DAFB?logo=react&logoColor=black)
 ![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
 ![Android](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)
+[![MIT licence](https://img.shields.io/badge/Licence-MIT-10b981)](LICENSE)
 
 </div>
+
+## Download
+
+**[Download the latest APK](https://github.com/jasondhaki/gym-rpg-mvp/releases/latest)** for Android 7.0 or newer. Open the file on your phone and allow installs from your browser if Android asks.
 
 ## Contents
 
@@ -23,6 +28,7 @@ Pick a quest, follow the animated demo, log your sets and level up.
 - [Your data](#your-data)
 - [Getting started](#getting-started)
 - [Development](#development)
+- [Licence](#licence)
 
 ## Screenshots
 
@@ -156,6 +162,12 @@ cd tools/exercise-gifs
 npm install
 npm run render -- ch_1,bk_2
 ```
+
+## Licence
+
+Released under the [MIT Licence](LICENSE). You can use, change and share the code if you keep the copyright notice.
+
+The bundled fonts, Black Ops One and Space Mono, are under the [SIL Open Font License 1.1](https://openfontlicense.org).
 
 ---
 

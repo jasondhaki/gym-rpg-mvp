@@ -240,7 +240,11 @@ export default function HubScreen() {
           <StatBar iconName="flame" current={currentRealtimeStreak} max={30} color="#eab308" />
         </TouchableOpacity>
         
-        <View style={{ height: 40 }} />
+        <TouchableOpacity style={styles.aboutButton} onPress={() => router.push('/about')} accessibilityRole="button">
+          <Text style={styles.aboutText}>About and licence</Text>
+        </TouchableOpacity>
+
+        <View style={{ height: 30 }} />
       </ScrollView>
 
       <Modal visible={showAttributesModal} transparent={true} animationType="slide" onRequestClose={() => setShowAttributesModal(false)}>
@@ -335,6 +339,8 @@ const styles = StyleSheet.create({
   dayTextResting: { color: '#3b82f6' },
   streakSubtext: { color: '#a1a1aa', fontSize: 12, fontStyle: 'italic', textAlign: 'center' },
   attributesCard: { backgroundColor: '#18181b', borderRadius: 16, padding: 20, marginBottom: 10, borderWidth: 1, borderColor: '#27272a' },
+  aboutButton: { alignSelf: 'center', paddingHorizontal: 20, paddingVertical: 14 },
+  aboutText: { color: '#a1a1aa', fontSize: 14, textDecorationLine: 'underline' },
   sectionTitle: { color: '#71717a', fontSize: 12, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 20, fontFamily: 'monospace', fontWeight: 'bold' },
   sectionTitleWithoutMargin: { color: '#71717a', fontSize: 12, textTransform: 'uppercase', letterSpacing: 2, fontFamily: 'monospace', fontWeight: 'bold' },
   statRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },

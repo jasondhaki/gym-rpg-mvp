@@ -242,6 +242,12 @@ test('deleting a log entry removes its record and volume but keeps the XP', () =
   assert.equal(game.deleteEntry(after, p.history[0]), after);
 });
 
+test('the licence shown in the app matches the LICENSE file', () => {
+  const { LICENSE_PARAGRAPHS } = require('../src/data/license.ts');
+  const flat = (text) => text.replace(/\s+/g, ' ').trim();
+  assert.equal(flat(LICENSE_PARAGRAPHS.join(' ')), flat(fs.readFileSync('LICENSE', 'utf8')));
+});
+
 test('every exercise has its own GIF and at least one main muscle', () => {
   assert.deepEqual(Object.keys(EXERCISE_MEDIA).sort(), EXERCISES.map((e) => e.id).sort());
   for (const [id, media] of Object.entries(EXERCISE_MEDIA)) {

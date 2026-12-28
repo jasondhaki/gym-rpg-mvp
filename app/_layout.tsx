@@ -59,6 +59,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" options={{ animation: 'fade' }} />
         <Stack.Screen name="(tabs)" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+        <Stack.Screen name="about" options={{ animation: 'fade' }} />
         <Stack.Screen name="workout/[id]" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="exercise/[id]" options={{ presentation: 'fullScreenModal' }} />
       </Stack>
